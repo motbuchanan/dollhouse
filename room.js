@@ -1,9 +1,11 @@
 // Builds a room: two walls, floor, trim and the low front edge. All sizes are metres; the room is centred on 0,0.
 import * as T from './three-kit.js';
-import { runs, strips } from './plan.js';
+import { insideRoom, runs, strips } from './plan.js';
 import { picture, plain, plaster, throwAway, tiles, wallpaper, wood } from './surfaces.js';
 
 export const HEIGHT = 2.45, THICK = .3, SMALLEST = 2.5, LARGEST = 12;
+// The next size up or down for the plus and minus buttons. Rooms drawn by hand can already be past either limit.
+export const nextSize = (now, by) => { const to = Math.round((now + by) * 100) / 100; return by > 0 ? Math.max(now, Math.min(LARGEST, to)) : Math.min(now, Math.max(SMALLEST, to)); };
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const between = (a, b) => a + (b - a) * rnd();
@@ -134,27 +136,36 @@ function beams(room, look, shape) {
   const b = new Boxes(wood(look.beam)); for (const r of runs(shape, 'back').filter(r => !r.low)) b.add(r.to - r.from + THICK + .02, .06, THICK + .02, (r.from + r.to - THICK) / 2, HEIGHT, r.at - THICK / 2, .008); for (const r of runs(shape, 'left').filter(r => !r.low)) b.add(THICK + .02, .058, r.to - r.from, r.at - THICK / 2, HEIGHT, (r.from + r.to) / 2, .008); b.done(room);
 }
 // Open sides: a low edge along the front and right. Ends reach out around outer corners and stop short at inner ones.
-function edgeSpans(list, outerEnd) {
-  return list.map((r, i) => { const prev = list[i - 1], next = list[i + 1]; return { at: r.at, from: r.from + (prev && prev.at > r.at ? THICK : -THICK), to: r.to + (next && next.at > r.at ? -THICK : outerEnd) }; }).filter(r => r.to - r.from > .05);
+function edgeSpans(shape, side, outerEnd) {
+  const deeper = (r, u) => side === 'front' ? insideRoom(shape, u, r.at + .02) : insideRoom(shape, r.at + .02, u); return runs(shape, side).map(r => ({ at: r.at, from: r.from + (deeper(r, r.from - .02) ? THICK : -THICK), to: r.to + (deeper(r, r.to + .02) ? -THICK : outerEnd) })).filter(r => r.to - r.from > .05);
 }
 function lowEdges(g, look, shape) {
   const kind = ['stone', 'brick'].includes(look.edge) ? look.edge : null, base = new Boxes(plain(kind ? '#9a907f' : look.edge === 'boards' ? '#efece5' : '#d9d3c7', .9)), cap = new Boxes(plain(kind === 'brick' ? '#8d8a84' : '#a39c90', .9));
   for (const s of strips(shape)) base.add(s.x1 - s.x0, .26, s.z1 - s.z0, (s.x0 + s.x1) / 2, -.3, (s.z0 + s.z1) / 2, .002);
-  for (const e of edgeSpans(runs(shape, 'front'), THICK)) { const L = e.to - e.from, x = (e.from + e.to) / 2; base.add(L, .27, THICK, x, -.3, e.at + THICK / 2, .01); cap.add(L, .04, THICK, x, -.025, e.at + THICK / 2, .012); if (kind) masonry(g, kind, L, .27, .07, m => m.position.set(x, -.3, e.at + THICK)); }
-  for (const e of edgeSpans(runs(shape, 'right'), 0)) { const L = e.to - e.from, z = (e.from + e.to) / 2; base.add(THICK, .27, L, e.at + THICK / 2, -.3, z, .01); cap.add(THICK, .04, L, e.at + THICK / 2, -.025, z, .012); if (kind) masonry(g, kind, L, .27, .07, m => { m.position.set(e.at + THICK, -.3, z); m.rotation.y = Math.PI / 2; }); }
+  for (const e of edgeSpans(shape, 'front', THICK)) { const L = e.to - e.from, x = (e.from + e.to) / 2; base.add(L, .27, THICK, x, -.3, e.at + THICK / 2, .01); cap.add(L, .04, THICK, x, -.025, e.at + THICK / 2, .012); if (kind) masonry(g, kind, L, .27, .07, m => m.position.set(x, -.3, e.at + THICK)); }
+  for (const e of edgeSpans(shape, 'right', 0)) { const L = e.to - e.from, z = (e.from + e.to) / 2; base.add(THICK, .27, L, e.at + THICK / 2, -.3, z, .01); cap.add(THICK, .04, L, e.at + THICK / 2, -.025, z, .012); if (kind) masonry(g, kind, L, .27, .07, m => { m.position.set(e.at + THICK, -.3, z); m.rotation.y = Math.PI / 2; }); }
   base.done(g); cap.done(g); if (kind) wallEnds(g, kind, shape);
 }
 // Stone or brick on the cut end of a wall, wherever it can be seen.
 function wallEnds(g, kind, shape) {
-  const seen = (list, i) => !list[i + 1] || list[i + 1].at > list[i].at; for (const side of ['back', 'left']) { const list = runs(shape, side); list.forEach((r, i) => { if (!r.low && seen(list, i)) masonry(g, kind, THICK, HEIGHT, .07, m => { if (side === 'back') { m.position.set(r.to, 0, r.at - THICK / 2); m.rotation.y = Math.PI / 2; } else m.position.set(r.at - THICK / 2, 0, r.to); }); }); }
+  const seen = (side, r) => !(side === 'back' ? insideRoom(shape, r.to + .02, r.at - .02) : insideRoom(shape, r.at - .02, r.to + .02)); for (const side of ['back', 'left']) for (const r of runs(shape, side)) if (!r.low && seen(side, r)) masonry(g, kind, THICK, HEIGHT, .07, m => { if (side === 'back') { m.position.set(r.to, 0, r.at - THICK / 2); m.rotation.y = Math.PI / 2; } else m.position.set(r.at - THICK / 2, 0, r.to); });
+}
+// ---------- walls that stand inside a room ----------
+export const STANDING = { full: 'Full wall', arch: 'With an archway', half: 'Half wall' }, HALF = 1.05, ARCH = .5;      // metres: height of a half wall, half the width of an archway
+const STAND = .12;
+export function standingWall(look, w) {
+  const g = new T.Group(), L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), flatWay = Math.abs(w.b[0] - w.a[0]) > Math.abs(w.b[1] - w.a[1]), kind = w.kind === 'arch' && L < ARCH * 2 + .3 ? 'full' : w.kind, tall = kind === 'half' ? HALF : HEIGHT; g.position.set((w.a[0] + w.b[0]) / 2, 0, (w.a[1] + w.b[1]) / 2); if (!flatWay) g.rotation.y = Math.PI / 2;
+  const s = new T.Shape(); s.moveTo(-L / 2, 0); s.lineTo(-L / 2, tall); s.lineTo(L / 2, tall); s.lineTo(L / 2, 0); if (kind === 'arch') { s.lineTo(ARCH, 0); s.lineTo(ARCH, 1.55); s.absarc(0, 1.55, ARCH, 0, Math.PI, false); s.lineTo(-ARCH, 0); } s.closePath();
+  const body = new T.Mesh(new T.ExtrudeGeometry(s, { depth: STAND, bevelEnabled: false, curveSegments: 20 }).translate(0, 0, -STAND / 2), plaster(look.wall.color)); body.castShadow = body.receiveShadow = true; g.add(body);
+  const base = new Boxes(plain(look.trim, .5)), top = new Boxes(wood(look.beam)), spans = kind === 'arch' ? [[-L / 2, -ARCH], [ARCH, L / 2]] : [[-L / 2, L / 2]]; for (const [a, b] of spans) base.add(b - a, .11, STAND + .036, (a + b) / 2, 0, 0, .004); top.add(L + .04, .05, STAND + .06, 0, tall, 0, .01); base.done(g); top.done(g); return g;
 }
 export function buildFloor(look, shape) {
   const f = new T.Group(); f.name = 'floor'; for (const s of strips(shape)) { const g = new T.Group(), w = s.x1 - s.x0, d = s.z1 - s.z0; g.position.set((s.x0 + s.x1) / 2, 0, (s.z0 + s.z1) / 2); (FLOORS[look.floor.kind] ?? FLOORS.planks)(g, w, d, look.floor); lineUp(g, s); f.add(g); } return f;
 }
 // Tiles and herringbone carry on from one strip to the next instead of starting again.
 function lineUp(g, s) { g.traverse(m => { if (!m.isMesh || m.geometry.type !== 'PlaneGeometry') return; const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + s.x0, uv.getY(i) - s.z1); }); }
-// shape: { w, d, cut }. openings: { back: [[from, to, low, high]], left: [...] } measured along x and along z.
+// shape: the room itself, see plan.js. openings: { back: [[from, to, low, high]], left: [...] } measured along x and along z.
 export function buildRoom(look, shape, openings) {
-  seed = 7; const room = new T.Group(); tallWalls(room, look, shape, openings); cornerPosts(room, look, shape); room.add(buildFloor(look, shape)); beams(room, look, shape); lowEdges(room, look, shape); return room;
+  seed = 7; const room = new T.Group(); tallWalls(room, look, shape, openings); cornerPosts(room, look, shape); room.add(buildFloor(look, shape)); beams(room, look, shape); lowEdges(room, look, shape); for (const w of shape.walls ?? []) room.add(standingWall(look, w)); return room;
 }
 export function removeRoom(room) { room.removeFromParent(); room.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); throwAway(o.material); }); }

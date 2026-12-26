@@ -3,7 +3,7 @@
 import * as T from './three-kit.js';
 import { plain, plaster, wood } from './surfaces.js';
 import { Boxes, buildFloor, gaps, HEIGHT, masonry, verticalBoards } from './room.js';
-import { centreOf, insideHouse, outline, roofRects, runs, WALL } from './plan.js';
+import { centreOf, insideHouse, outline, roofRects, runAt, runs, WALL } from './plan.js';
 
 export const PLAN_LIFT = .05;      // floors sit just above the grass
 export const EAVES = HEIGHT + .17, LOW = .85;
@@ -26,7 +26,7 @@ const TURN = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 }
 const SLOT = 2.4;
 // Windows and doors that were hung in a room show on the outside too, when that wall is an outside wall.
 function fromRooms(rooms, info, sizeOf) {
-  const out = []; for (const r of rooms) { const [cx, cz] = centreOf(r); for (const i of r.items) { const c = info(i.k); if (!c || !['window', 'door'].includes(c.kind) || c.hung) continue; const side = i.wall, line = runs(r, side).find(q => i.u >= q.from && i.u <= q.to); if (!line) continue; const { half } = sizeOf(i); out.push({ side, u: i.u + (side === 'back' ? cx : cz), at: line.at + (side === 'back' ? cz : cx) + OUT[side] * WALL, y: i.y, half, item: i, kind: c.kind }); } } return out;
+  const out = []; for (const r of rooms) { const [cx, cz] = centreOf(r); for (const i of r.items) { const c = info(i.k); if (!c || !['window', 'door'].includes(c.kind) || c.hung) continue; const side = i.wall, line = runAt(r, side, i.u); if (!line || i.u < line.from || i.u > line.to) continue; const { half } = sizeOf(i); out.push({ side, u: i.u + (side === 'back' ? cx : cz), at: line.at + (side === 'back' ? cz : cx) + OUT[side] * WALL, y: i.y, half, item: i, kind: c.kind }); } } return out;
 }
 // Rooms are open at the front and right, so those outside walls get evenly spaced places for a window or a door.
 export function frontSlots(rooms, look, main) {
@@ -126,6 +126,7 @@ function roofOver(g, rooms, walls, look, info) { const lid = new T.Group(), rect
 // ---------- lid off: floors, low walls, and whatever the rooms hold ----------
 export function buildPlanRoom(room, furniture) {
   const g = new T.Group(), [cx, cz] = centreOf(room); g.position.set(cx, PLAN_LIFT, cz); g.userData.room = room.id; g.add(buildFloor(room.look, room)); if (furniture) g.add(furniture);
-  const b = new Boxes(plaster(room.look.wall.color)), cap = new Boxes(plain('#4b4a45', .8)), t = .1; for (const side of ['back', 'front', 'left', 'right']) for (const r of runs(room, side)) { const flatWay = side === 'back' || side === 'front', L = r.to - r.from, mid = (r.from + r.to) / 2, at = r.at - OUT[side] * (t / 2 - .001), low = side === 'front' || side === 'right' ? .3 : LOW; b.add(flatWay ? L : t, low, flatWay ? t : L - .002, flatWay ? mid : at, 0, flatWay ? at : mid, .002); cap.add(flatWay ? L : t + .004, .018, flatWay ? t + .004 : L, flatWay ? mid : at, low, flatWay ? at : mid, .002); } b.done(g); cap.done(g); return g;
+  const b = new Boxes(plaster(room.look.wall.color)), cap = new Boxes(plain('#4b4a45', .8)), t = .1; for (const side of ['back', 'front', 'left', 'right']) for (const r of runs(room, side)) { const flatWay = side === 'back' || side === 'front', L = r.to - r.from, mid = (r.from + r.to) / 2, at = r.at - OUT[side] * (t / 2 - .001), low = side === 'front' || side === 'right' ? .3 : LOW; b.add(flatWay ? L : t, low, flatWay ? t : L - .002, flatWay ? mid : at, 0, flatWay ? at : mid, .002); cap.add(flatWay ? L : t + .004, .018, flatWay ? t + .004 : L, flatWay ? mid : at, low, flatWay ? at : mid, .002); } for (const w of room.walls ?? []) { const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), flatWay = Math.abs(w.b[0] - w.a[0]) > .01, x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2, gap = w.kind === 'arch' && L > 1.3 ? .5 : 0, low = w.kind === 'half' ? .45 : LOW * .8; for (const k of gap ? [-1, 1] : [0]) { const long = gap ? L / 2 - gap : L, off = k * (L / 2 - long / 2), px = x + (flatWay ? off : 0), pz = z + (flatWay ? 0 : off); b.add(flatWay ? long : .14, low, flatWay ? .14 : long, px, 0, pz, .002); cap.add(flatWay ? long : .144, .018, flatWay ? .144 : long, px, low, pz, .002); } }
+  b.done(g); cap.done(g); return g;
 }
 export { insideHouse };

@@ -1,22 +1,23 @@
 // Keeps the game on the phone so it opens with no signal, and brings in new versions.
 // build.py writes VERSION and the fingerprint of every file, so an update only downloads what changed.
-const VERSION = '0.4', PREFIX = 'dollhouse-game-', CACHE = PREFIX + VERSION;
+const VERSION = '0.5', PREFIX = 'dollhouse-game-', CACHE = PREFIX + VERSION;
 const FILES = {
-  "index.html": "84e6c4cb58",
-  "app.js": "16c1a513d3",
+  "index.html": "23db7badee",
+  "app.js": "3ab44c3a82",
   "catalog.js": "744f71f962",
-  "homes.js": "83f7a276cc",
+  "homes.js": "d1d145d8ed",
   "life.js": "3d83a52157",
   "made.js": "ba9fccccb2",
   "painter.js": "6f9aa73209",
   "person.js": "edee3d27ad",
-  "room.js": "51d3a8b7bd",
+  "room.js": "ffaa3eb21b",
   "surfaces.js": "ad29067f4c",
-  "page.js": "4d585b2480",
-  "plan.js": "effda74b5e",
-  "contents.js": "a9a9772e7a",
-  "house.js": "af884ee60b",
-  "lot.js": "57b3b90ba9",
+  "page.js": "5d394f582c",
+  "plan.js": "a822e2a5fe",
+  "walls.js": "46757d323d",
+  "contents.js": "bb76f35ca7",
+  "house.js": "ed12ce9464",
+  "lot.js": "749762afa5",
   "yard.js": "f055133fe6",
   "ground.js": "98267e7b15",
   "feedback.js": "fc4081f75a",
