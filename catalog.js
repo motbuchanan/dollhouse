@@ -1,141 +1,278 @@
-// Everything she can put in a house. To add an item: one line here (its model must be in furniture.bin).
-// kind: floor (stands on the ground, blocks walking), rug, small (sits on tables too), wall (hangs), veg (food bed), made (built in code)
-// top: height things can sit on · seat: [x, z, height] spots to sit · foot: smaller blocking size for trees
-export const CATEGORIES = ['Seating', 'Tables', 'Kitchen', 'Bedroom', 'Bath', 'Rugs', 'Walls', 'Little things', 'Food garden', 'Yard'];
-
-const list = [
-  ['kk/couch_pillows', 'Sofa', 'Seating', 'floor', { seat: [[-0.65, 0.2, 0.5], [0.65, 0.2, 0.5]] }],
-  ['kk/armchair_pillows', 'Armchair', 'Seating', 'floor', { seat: [[0, 0.2, 0.5]] }],
-  ['kk/chair_A', 'Cushioned chair', 'Seating', 'floor', { seat: [[0, 0.05, 0.5]] }],
-  ['kk/chair_B_wood', 'Wooden chair', 'Seating', 'floor', { seat: [[0, 0.05, 0.5]] }],
-  ['kk/chair_C', 'Curved chair', 'Seating', 'floor', { seat: [[0, 0.05, 0.5]] }],
-  ['kk/chair_stool_wood', 'Stool', 'Seating', 'floor', { seat: [[0, 0, 0.5]] }],
-  ['house/bench_A', 'Garden bench', 'Seating', 'floor', { seat: [[-0.45, 0.1, 0.55], [0.45, 0.1, 0.55]] }],
-  ['kk/table_medium', 'Square table', 'Tables', 'floor', { top: 1 }],
-  ['kk/table_medium_long', 'Long table', 'Tables', 'floor', { top: 1 }],
-  ['kr/table_round_A', 'Round table', 'Tables', 'floor', { top: 1, scale: 0.85 }],
-  ['kk/table_low', 'Coffee table', 'Tables', 'floor', { top: 0.5 }],
-  ['kk/table_small', 'Side table', 'Tables', 'floor', { top: 1, scale: 0.8 }],
-  ['kk/cabinet_medium', 'Wide cabinet', 'Tables', 'floor', { top: 1 }],
-  ['kk/cabinet_small', 'Small cabinet', 'Tables', 'floor', { top: 1 }],
-  ['kitchen/stove', 'Stove', 'Kitchen', 'floor', { top: 1.02, use: 'cook' }],
-  ['kitchen/countertop_sink', 'Sink', 'Kitchen', 'floor', { use: 'wash' }],
-  ['kitchen/fridge', 'Fridge', 'Kitchen', 'floor', { use: 'snack' }],
-  ['kitchen/countertop_straight_A', 'Counter', 'Kitchen', 'floor', { top: 1 }],
-  ['kitchen/countertop_straight_B', 'Counter with drawers', 'Kitchen', 'floor', { top: 1 }],
-  ['kitchen/countertop_single', 'Narrow counter', 'Kitchen', 'floor', { top: 1 }],
-  ['kitchen/countertop_corner_inner', 'Corner counter', 'Kitchen', 'floor', { top: 1 }],
-  ['kitchen/extractor_hood', 'Stove hood', 'Kitchen', 'wall', { y: 2.55 }],
-  ['kitchen/wall_cabinet_straight', 'Wall cabinet', 'Kitchen', 'wall', { y: 2.5 }],
-  ['kitchen/wall_shelf_kitchen_hooks_decorated', 'Mug shelf', 'Kitchen', 'wall', { y: 3.1 }],
-  ['kitchen/pot', 'Pot', 'Kitchen', 'small'],
-  ['kitchen/kettle', 'Kettle', 'Kitchen', 'small'],
-  ['kitchen/toaster', 'Toaster', 'Kitchen', 'small'],
-  ['kitchen/dishrack_plates', 'Dish rack', 'Kitchen', 'small'],
-  ['kitchen/utensils_cup', 'Spoons', 'Kitchen', 'small'],
-  ['kk/bed_double_A', 'Double bed', 'Bedroom', 'floor', { use: 'nap', bed: 0.68 }],
-  ['kk/bed_double_B', 'Double bed with footboard', 'Bedroom', 'floor', { use: 'nap', bed: 0.68 }],
-  ['kk/bed_single_A', 'Single bed', 'Bedroom', 'floor', { use: 'nap', bed: 0.68 }],
-  ['kk/bed_single_B', 'Single bed with footboard', 'Bedroom', 'floor', { use: 'nap', bed: 0.68 }],
-  ['bath/bath', 'Bathtub', 'Bath', 'floor'],
-  ['bath/cabinet_bathroom', 'Bathroom sink', 'Bath', 'floor'],
-  ['bath/mirror', 'Mirror', 'Bath', 'wall', { y: 2.6 }],
-  ['bath/towel_stacked', 'Towels', 'Bath', 'small'],
-  ['bath/ducky', 'Rubber duck', 'Bath', 'small'],
-  ['bath/slippers', 'Slippers', 'Bath', 'small'],
-  ['kk/rug_oval_A', 'Oval rug', 'Rugs', 'rug', { scale: 1.3 }],
-  ['kk/rug_rectangle_A', 'Plain rug', 'Rugs', 'rug', { scale: 1.2 }],
-  ['kk/rug_rectangle_stripes_A', 'Bordered rug', 'Rugs', 'rug', { scale: 1.3 }],
-  ['bath/mat', 'Small mat', 'Rugs', 'rug'],
-  ['kk/pictureframe_large_B', 'Wide picture', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/pictureframe_large_A', 'Big picture', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/pictureframe_medium', 'Picture', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/pictureframe_small_A', 'Small picture', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/shelf_B_large_decorated', 'Long shelf', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/shelf_B_small_decorated', 'Short shelf', 'Walls', 'wall', { y: 2.7 }],
-  ['kk/lamp_standing', 'Floor lamp', 'Little things', 'floor'],
-  ['kk/lamp_table', 'Table lamp', 'Little things', 'small', { scale: 0.75 }],
-  ['bath/plant', 'Leafy plant', 'Little things', 'small'],
-  ['kk/cactus_medium_A', 'Cactus', 'Little things', 'small'],
-  ['kk/cactus_small_A', 'Little cactus', 'Little things', 'small'],
-  ['vase', 'Vase of flowers', 'Little things', 'made'],
-  ['kk/book_set', 'Books', 'Little things', 'small'],
-  ['kk/pictureframe_standing_A', 'Photo frame', 'Little things', 'small'],
-  ['picnic/radio', 'Radio', 'Little things', 'small', { scale: 0.8 }],
-  ['picnic/teapot', 'Teapot', 'Little things', 'small', { scale: 0.85 }],
-  ['kitchen/mug_blue', 'Mug', 'Little things', 'small'],
-  ['kitchen/plate', 'Plate', 'Little things', 'small'],
-  ['picnic/grapes_bowl', 'Bowl of grapes', 'Little things', 'small'],
-  ['baked/cake_strawberry', 'Strawberry cake', 'Little things', 'small', { scale: 0.9 }],
-  ['baked/pie_apple', 'Apple pie', 'Little things', 'small', { scale: 0.9 }],
-  ['baked/croissant', 'Croissant', 'Little things', 'small', { scale: 0.8 }],
-  ['baked/bread', 'Bread', 'Little things', 'small'],
-  ['cat', 'Cat', 'Little things', 'made'],
-  ['bed_long', 'Food bed', 'Food garden', 'veg', { width: 4 }],
-  ['bed_short', 'Small food bed', 'Food garden', 'veg', { width: 2.2 }],
-  ['kr/crate_tomatoes', 'Crate of tomatoes', 'Food garden', 'floor', { scale: 0.7 }],
-  ['kr/crate_carrots', 'Crate of carrots', 'Food garden', 'floor', { scale: 0.7 }],
-  ['kr/crate_lettuce', 'Crate of lettuce', 'Food garden', 'floor', { scale: 0.7 }],
-  ['kr/crate_potatoes', 'Crate of potatoes', 'Food garden', 'floor', { scale: 0.7 }],
-  ['picnic/picnic_basket_round', 'Basket', 'Food garden', 'small'],
-  ['house/tree_large', 'Tall pine', 'Yard', 'floor', { scale: 1.6, foot: 0.5 }],
-  ['house/tree', 'Pine', 'Yard', 'floor', { scale: 1.3, foot: 0.45 }],
-  ['park/tree_large', 'Big tree', 'Yard', 'floor', { scale: 1.5, foot: 0.55 }],
-  ['park/tree', 'Tree', 'Yard', 'floor', { scale: 1.3, foot: 0.5 }],
-  ['park/bush_large', 'Bush', 'Yard', 'floor', { scale: 1.2 }],
-  ['park/bush', 'Small bush', 'Yard', 'floor', { scale: 1.2 }],
-  ['park/fountain', 'Fountain', 'Yard', 'floor', { scale: 0.8 }],
-  ['park/street_lantern', 'Lantern', 'Yard', 'floor'],
-  ['house/mailbox', 'Mailbox', 'Yard', 'floor'],
-  ['park/bird', 'Bird', 'Yard', 'small'],
+// Everything that can go in a home. To add a library piece, add one line here and its model to a pack.
+// name, kind, and extras. Kinds: floor, small (sits on things), rug, wall, ceiling, window, door.
+export const CATEGORIES = [['seats', 'Seating'], ['tables', 'Tables'], ['storage', 'Storage'], ['beds', 'Beds'], ['kitchen', 'Kitchen'], ['bath', 'Bath'], ['lights', 'Lights'], ['rugs', 'Rugs and fabric'], ['walls', 'Walls'], ['openings', 'Doors and windows'], ['build', 'Building'], ['garden', 'Garden'], ['little', 'Little things'], ['hobby', 'Hobbies and pets']];
+const list = (cat, pack, kind, rows) => rows.trim().split('\n').map(r => { const [id, name, more = ''] = r.split('|').map(s => s.trim()); return { id, name, cat, pack, kind, ...Object.fromEntries(more.split(' ').filter(Boolean).map(p => { const [k, v = '1'] = p.split('='); return [k, isNaN(v) ? v : Number(v)]; })) }; });
+export const ITEMS = [
+  ...list('seats', 'seats', 'floor', `
+    roll-sofa | Slipcovered sofa | sit=.45 seats=3
+    low-sofa | Low modern sofa | sit=.42 seats=3
+    chesterfield | Chesterfield | sit=.45 seats=3
+    fainting | Fainting couch | sit=.45 seats=2
+    wing | Wingback chair | sit=.45
+    rail | Open arm chair | sit=.43
+    swivel | Buttoned swivel chair | sit=.42
+    spring | Bentwood chair | sit=.42
+    button-seat | Tufted parlor chair | sit=.42
+    windsor | Windsor armchair | sit=.44
+    bow-back | Spindle chair | sit=.45
+    cross-back | Cross back chair | sit=.45
+    ladder-back | Slat back chair | sit=.45
+    parsons | Upholstered chair | sit=.47
+    cantilever | Clear shell chair | sit=.45
+    shield-back | Shield back chair | sit=.45
+    balloon | Balloon back chair | sit=.46
+    gothic-bench | Carved settle | sit=.45 seats=2
+    ottoman | Ottoman | sit=.44
+    pouf | Leather pouf | sit=.31
+    braid | Woven pouf | sit=.21
+    puck | Floor cushion | sit=.15
+    x-stool | Canvas stool | sit=.43
+    milking | Milking stool | sit=.35
+    hairpin | Hairpin stool | sit=.65
+    saddle-stool | Saddle stool | sit=.72
+    counter | Counter chair | sit=.68
+    garden-seat | Hourglass stool | sit=.41
+    piano-bench | Piano bench | sit=.52
+    vanity-stool | Vanity stool | sit=.44`),
+  ...list('tables', 'storage', 'floor', `
+    trestle | Trestle table
+    tulip-table | Pedestal table
+    gateleg | Gateleg table
+    refectory | Refectory table
+    ellipse | Oval coffee table
+    kidney | Kidney coffee table
+    shelf-table | Square leg coffee table
+    offset | Offset side table
+    tray | Tray table
+    wire | Wire side table
+    tripod-tea | Tea table
+    console | Console table
+    writing | Writing desk
+    lowboy | Queen Anne lowboy`),
+  ...list('storage', 'storage', 'floor', `
+    library | Bookcase | read
+    cubes | Cube shelves | read
+    etagere | Steel shelves
+    hutch | Glass front hutch
+    chest | Eight drawer chest
+    bedside | Bedside chest
+    tv-unit | Media bench
+    credenza | Credenza | read
+    armoire | Painted armoire | dress
+    fluted-wardrobe | Fluted wardrobe | dress
+    louver-wardrobe | Louvered wardrobe | dress
+    open-closet | Open closet | dress
+    highboy | Tall chest
+    bureau | Slant front desk
+    waterfall | Art Deco dresser
+    deco-bar | Cocktail cabinet
+    whatnot | Corner shelf
+    hall-stand | Hall stand
+    locker | Steel locker
+    cart | Rolling cart
+    ladder-rack | Clothes ladder
+    valet | Valet stand
+    book-chest | Lidded chest
+    medicine-chest | Apothecary chest
+    kaidan | Step chest`),
+  ...list('beds', 'beds', 'floor', `
+    slat-bed | Slatted bed | sleep=.45
+    padded-bed | Upholstered bed | sleep=.5
+    four-poster | Four poster | sleep=.55
+    sleigh | Sleigh bed | sleep=.5
+    iron | Iron bed | sleep=.5
+    round-bed | Round bed | sleep=.45
+    bunk | Bunk beds
+    junior | Child's bed
+    crib | Crib
+    cradle | Cradle`),
+  ...list('beds', 'seats', 'floor', `
+    daybed | Daybed | sit=.45 seats=2`),
+  ...list('kitchen', 'kitchen', 'floor', `
+    fridge | Refrigerator | cookbit
+    parlor-stove | Iron stove | fire`),
+  ...list('kitchen', 'kitchen', 'wall', `
+    chimney | Range hood | y=1.6`),
+  ...list('kitchen', 'kitchen', 'small', `
+    kettle | Kettle
+    stock | Stockpot
+    cocotte | Dutch oven
+    skillet | Frying pan
+    toaster | Toaster
+    mixer | Stand mixer
+    coffee | Moka pot
+    french | French press
+    kyusu | Teapot
+    board | Cutting board
+    plate | Plate
+    mug | Mug
+    pitcher | Pitcher
+    stand | Cake stand`),
+  ...list('bath', 'kitchen', 'floor', `
+    tub | Clawfoot tub
+    basin | Pedestal sink | wash
+    washstand | Marble washstand | wash
+    wc | Toilet`),
+  ...list('bath', 'kitchen', 'wall', `
+    shower | Rain shower | y=1.05
+    rack | Heated towel rail | y=.6
+    towel | Towel on a bar | y=.9`),
+  ...list('bath', 'kitchen', 'small', `
+    roll-towel | Rolled towel
+    dish | Soap dish
+    vanity | Vanity mirror`),
+  ...list('lights', 'lights', 'small', `
+    pleated | Pleated lamp
+    mushroom | Mushroom lamp
+    opal | Globe lamp
+    saucer | Flying saucer lamp
+    architect | Drafting lamp
+    gooseneck | Reading lamp
+    kerosene | Oil lamp
+    taper | Candlestick
+    hurricane | Hurricane candle`),
+  ...list('lights', 'lights', 'floor', `
+    easel | Tripod lamp
+    cluster | Three globe lamp
+    torchere | Uplighter`),
+  ...list('lights', 'lights', 'ceiling', `
+    candelabra | Candle chandelier
+    sputnik | Starburst chandelier
+    dome | Metal pendant
+    paper | Paper lantern
+    drum-light | Linen drum light
+    ring-light | Ring light
+    cage-light | Cage pendant
+    schoolhouse | Schoolhouse light
+    mosaic-lamp | Mosaic lantern
+    ceiling-fan | Ceiling fan`),
+  ...list('lights', 'lights', 'wall', `
+    globe-sconce | Globe sconce | y=1.5
+    swing-lamp | Swing arm lamp | y=1.35
+    barn-light | Barn light | y=1.75
+    candle-sconce | Candle sconce | y=1.5`),
+  ...list('rugs', 'beds', 'rug', `
+    carpet | Fringed rug
+    round-rug | Round rug
+    braided | Braided rug
+    hide-rug | Sheepskin
+    door-mat | Doormat`),
+  ...list('rugs', 'beds', 'small', `
+    pillow | Pillow
+    bolster | Bolster
+    throw | Throw blanket
+    quilt | Folded quilt`),
+  ...list('rugs', 'beds', 'wall', `
+    curtain | Curtains | y=.06
+    roman | Roman shade | y=.9`),
+  ...list('walls', 'decor', 'wall', `
+    gallery | Framed prints | y=1.3
+    collage | Photo frames | y=1.3
+    atomic | Starburst clock | y=1.35
+    sunburst | Sunburst mirror | y=1.35
+    arch | Arched mirror | y=.55
+    fan-mirror | Fan mirror | y=1.15
+    moorish-mirror | Brass mirror | y=1.2
+    wall-clock | Wall clock | y=1.6
+    wall-weave | Woven hanging | y=1.2
+    tapestry | Tapestry | y=.5
+    hanging-scroll | Hanging scroll | y=.7
+    hooks | Wall hooks | y=1.1`),
+  ...list('openings', 'openings', 'window', `
+    casement | Casement window | y=.86
+    sash | Sash window | y=.7
+    picture-window | Picture window | y=.8
+    arch-window | Arched window | y=.85
+    porthole | Round window | y=1.3`),
+  ...list('openings', 'openings', 'door', `
+    six-panel | Six panel door
+    shaker-door | Five panel door
+    dutch-door | Dutch door
+    panel-glass | Frosted glass door
+    stable | Arched plank door
+    french-door | French doors
+    barn-door | Barn door | hung`),
+  ...list('little', 'decor', 'small', `
+    library-books | Books | read
+    bookends | Bookends
+    mantel | Mantel clock
+    hourglass | Hourglass
+    ginger | Ginger jar
+    ceramic_vase_01 | White vase | scale=.55
+    diffuser | Reed diffuser
+    jewel-box | Jewelry box
+    kiondo | Woven basket
+    tote | Canvas bag
+    sunhat | Straw hat
+    birdcage | Birdcage`),
+  ...list('little', 'decor', 'floor', `
+    longcase | Grandfather clock
+    wellies | Rain boots
+    umbrella | Umbrella`),
+  ...list('hobby', 'hobby', 'floor', `
+    upright-piano | Upright piano | play
+    cello | Cello
+    dress-form | Dress form
+    studio-easel | Easel | paint
+    pottery-wheel | Pottery wheel
+    television | Flat TV | tv
+    tube-tv | Vintage TV | tv
+    globe | Globe
+    cat-tree | Cat tree
+    scratch-post | Scratching post
+    dog-bed | Dog bed
+    pet-bowls | Pet bowls`),
+  ...list('hobby', 'hobby', 'small', `
+    classical-guitar | Guitar
+    violin | Violin
+    gramophone | Gramophone
+    record-player | Suitcase record player
+    turntable | Turntable
+    radio | Radio
+    rotary | Rotary phone
+    sewing-machine | Sewing machine
+    knitting | Yarn and needles
+    checkers | Checkers`),
+  ...list('garden', 'decor', 'floor', `
+    potted_plant_01 | Leafy house plant | water scale=.9
+    potted_plant_02 | Trailing house plant | water scale=.8`),
+  ...list('garden', 'decor', 'small', `
+    potted_plant_04 | Little succulent | scale=.8`),
+  // Pieces built by the game itself (see made.js)
+  ...list('garden', '', 'floor', `
+    bed-long | Raised bed | crops=8
+    bed-square | Square raised bed | crops=4
+    crop-pot | Big clay pot | crops=1`),
+  ...list('garden', '', 'small', `
+    herb-pot | Herb pot`),
+  ...list('kitchen', '', 'floor', `
+    unit | Base cabinet
+    unit-drawers | Drawer cabinet
+    unit-sink | Farmhouse sink | wash
+    unit-range | Range | cook
+    unit-corner | Corner cabinet
+    island | Kitchen island`),
+  ...list('kitchen', '', 'wall', `
+    unit-wall | Wall cabinet | y=1.45
+    shelf-open | Open shelf | y=1.45`),
+  ...list('build', '', 'floor', `
+    inner-wall | Inside wall | edge
+    inner-half | Half wall | edge
+    inner-arch | Archway | edge
+    column | Column`),
+  ...list('build', '', 'floor', `
+    hearth-stone | Stone fireplace | fire back
+    hearth-brick | Brick fireplace | fire back
+    hearth-white | Classic fireplace | fire back`),
 ];
-
-export const CATALOG = new Map(list.map(([key, name, category, kind, extra]) => [key, { key, name, category, kind, scale: 1, ...extra }]));
-
-// Food she can grow. minutes: planting to picking. The plants wait for her; nothing dies or rots.
+export const CATALOG = new Map(ITEMS.map(i => [i.id, i]));
+export const PACKS = ['seats', 'storage', 'beds', 'lights', 'decor', 'kitchen', 'hobby', 'openings'];
 export const CROPS = {
-  tomato: { name: 'Tomatoes', one: 'tomatoes', minutes: 3 }, lettuce: { name: 'Lettuce', one: 'lettuce', minutes: 1 },
-  carrot: { name: 'Carrots', one: 'carrots', minutes: 2 }, corn: { name: 'Corn', one: 'corn', minutes: 4 },
-  pumpkin: { name: 'Pumpkins', one: 'pumpkins', minutes: 5 }, strawberry: { name: 'Strawberries', one: 'strawberries', minutes: 2 },
-  pepper: { name: 'Peppers', one: 'peppers', minutes: 3 }, blueberry: { name: 'Blueberries', one: 'blueberries', minutes: 4 },
+  tomato: { name: 'Tomatoes', minutes: 5 }, lettuce: { name: 'Lettuce', minutes: 2 }, carrot: { name: 'Carrots', minutes: 3 }, strawberry: { name: 'Strawberries', minutes: 4 },
+  corn: { name: 'Sweet corn', minutes: 6 }, pumpkin: { name: 'Pumpkins', minutes: 8 }, beans: { name: 'Green beans', minutes: 4 }, basil: { name: 'Basil', minutes: 2 },
 };
-
-// The furnished first house: [model, x, z, turn, extra]. Wall things use { w: wall, y: height } and x (or z) along the wall.
-export const STARTER = [
-  ['kk/rug_rectangle_A', -3.3, -2.6, 0, { t: { 0: '#7fb4dc' } }], ['kk/rug_oval_A', -2.7, 1, 0], ['kk/rug_rectangle_stripes_A', 3.9, -2.4, 0, { t: { 0: '#f3d9a0' } }],
-  ['kitchen/countertop_corner_inner', -5.65, -4.65, 0], ['kitchen/countertop_sink', -3.65, -4.65, 0], ['kitchen/stove', -1.65, -4.65, 0],
-  ['kitchen/countertop_straight_A', 0.35, -4.65, 0], ['kitchen/countertop_straight_B', -5.65, -2.65, 90], ['kitchen/fridge', -5.8, -0.55, 90],
-  ['kitchen/extractor_hood', -1.65, 0, 0, { w: 'back', y: 2.55 }], ['kitchen/wall_cabinet_straight', 0.35, 0, 0, { w: 'back', y: 2.5 }],
-  ['kitchen/wall_shelf_kitchen_hooks_decorated', 0, -2.65, 0, { w: 'left', y: 3.1 }],
-  ['kitchen/pot', -1.95, -4.8, 0], ['kitchen/kettle', -1.2, -4.45, 0], ['kitchen/toaster', 0.75, -4.85, 0], ['kitchen/utensils_cup', -0.25, -4.9, 0], ['baked/pie_apple', 0.15, -4.35, 0],
-  ['kitchen/dishrack_plates', -5.8, -2.9, 90],
-  ['kk/table_medium', -2.7, 1, 0], ['kk/chair_B_wood', -2.7, -0.35, 0], ['kk/chair_B_wood', -2.7, 2.35, 180], ['kk/chair_B_wood', -1.35, 1, 270],
-  ['baked/cake_strawberry', -2.7, 1.05, 0], ['picnic/teapot', -2.1, 0.55, 90], ['vase', -3.3, 0.5, 0], ['kitchen/mug_blue', -2.1, 1.5, 0],
-  ['kk/couch_pillows', 3.9, -4.55, 0, { t: { 0: '#74a7ff', 1: '#f6d879' } }], ['kk/table_low', 3.9, -2.35, 0], ['kk/armchair_pillows', 5.3, -0.5, 225, { t: { 0: '#9dbf8f', 1: '#f6efdf' } }],
-  ['kk/lamp_standing', 5.95, -4.9, 0], ['kk/book_set', 3.4, -2.45, 90], ['kk/cactus_small_A', 4.5, -2.2, 0], ['bath/plant', 1.8, -4.9, 0],
-  ['kk/pictureframe_medium', 1.95, 0, 0, { w: 'back', y: 2.75 }], ['kk/shelf_B_small_decorated', 5.75, 0, 0, { w: 'back', y: 2.8 }],
-  ['kk/bed_single_B', 5.5, 1.85, 180], ['kk/table_small', 4.1, 2.95, 0], ['kk/lamp_table', 4.1, 2.95, 0], ['bath/slippers', 4.2, 1.3, 90], ['bath/mat', 3.8, 1.3, 90],
-  ['kk/cabinet_medium', -5.9, 2.4, 90], ['kk/cactus_medium_A', -5.9, 2.9, 0], ['picnic/radio', -5.9, 2.0, 90], ['cat', 1.6, -1.2, 45],
-  ['bed_long', 9.8, 3.4, 0, { crop: 'corn', age: 3 }], ['bed_long', 9.8, 6.0, 0, { crop: 'lettuce', age: 0.6 }], ['bed_long', 9.8, 8.6, 0, { crop: 'pumpkin', age: 2.2 }],
-  ['bed_long', 4.4, 7.6, 0, { crop: 'tomato', age: 9 }], ['kr/crate_tomatoes', 1.6, 7.6, 0],
-  ['house/tree_large', -9.7, -5.6, 0], ['park/tree_large', 9.8, -5.4, 90], ['house/tree', -9.4, 6.8, 135], ['park/bush_large', 8.4, 0.2, 45], ['park/bush', 8.2, -2.4, 0],
-  ['house/bench_A', -9.4, 1.6, 90], ['park/street_lantern', -4.4, 8.6, 0], ['house/mailbox', 0.1, 9.3, 0], ['park/bird', -6.4, 7.4, 135],
-];
-// Kept when she asks for empty rooms: just the yard.
-export const isYardItem = ([, x, z, , extra]) => !(extra && extra.w) && (Math.abs(x) > 7 || z > 4);
-
-export const PERSON = {
-  name: 'Fern', skin: '#f3c9a8', eyes: '#3b2a22', hair: { style: 'bun', color: '#8a4b2c' }, shoes: '#8a5a3c', accessory: 'sunhat',
-  outfit: { type: 'dress', top: { color: '#e8b04a', pattern: 'dots', accent: '#fff6df' }, bottom: { color: '#4d6a8f' }, collar: '#fff6df', belt: '#b9643f', sleeves: 'short' },
-};
-
-export const COLORS = {
-  cloth: ['#74a7ff', '#d8738c', '#4f8f8b', '#e0a63c', '#7e6aa6', '#7aa37f', '#c7583f', '#f4efe6', '#57606e', '#f3b8c6', '#a9d3e8', '#2f4f7a'],
-  walls: ['#f6efdf', '#ffffff', '#cfe0ea', '#d9e5cf', '#f5d9d6', '#f4e3b4', '#ddd3ea', '#c9b79c', '#8fb0a0', '#7d93ad', '#b5606b', '#3f4d5c'],
-  roof: ['#6c7c8c', '#4a4f57', '#9a5f46', '#7a4a3a', '#4f6e55', '#7a6aa0', '#b8463a', '#c9b48a'],
-  door: ['#3f8f8b', '#b8463a', '#e0a63c', '#4d6b4a', '#5b3f78', '#2f4f7a', '#f4efe6', '#7a4a33'],
-  outside: ['#d0bc92', '#f6f4ee', '#dd9fb4', '#5fa39f', '#e9d08a', '#a9c3d6', '#b4c7a0', '#b5876a'],
-  floor: ['#c99b68', '#8a5a3c', '#e4cfa8', '#5d4433', '#b9b4aa', '#f0ebe0', '#a8674a', '#8fa7a0'],
-  skin: ['#ffe0cc', '#f3c9a8', '#e4b08b', '#c78f68', '#a8714c', '#8a5a3c', '#6f4a35', '#4f3326'],
-  hair: ['#1f1a1d', '#3d2a22', '#5b3a26', '#8a4b2c', '#c0562c', '#e5b96a', '#f1e2bd', '#b8b2aa', '#7e6aa6', '#e86a8a'],
+export const SWATCHES = {
+  cloth: ['#f0e8da', '#d9c8ab', '#b7a78e', '#8c7b68', '#5b4a3e', '#2f2e30', '#7f99b4', '#4a607a', '#74a7ff', '#8f9473', '#6f7650', '#3f5a4c', '#c8642e', '#a65f43', '#8c4f2b', '#d08a3a', '#c98d8d', '#8d4a52', '#7d6a8c', '#c9c6c0'],
+  wood: ['#e2cba6', '#d3b48c', '#b99468', '#a08261', '#8a6a4b', '#7a5238', '#5e4a3a', '#4a3426', '#2c2621', '#f1efe9', '#a3b096', '#5b6f86', '#26282b', '#8d9a86'],
+  paint: ['#f5f3ee', '#f4ead9', '#ece2d0', '#ddd2bd', '#cfcac1', '#b8b3a8', '#a3b096', '#8fa08c', '#5f7466', '#3f5a4c', '#a9b9c4', '#7f99b4', '#4a607a', '#34465a', '#e3c9b8', '#c99a80', '#a65f43', '#d9b36a', '#c3a5a5', '#4b4a4d'],
 };
