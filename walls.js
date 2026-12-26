@@ -1,6 +1,6 @@
 // Turns a finger drawing into walls, and moves or removes the walls of a floor plan. Plain geometry, nothing is drawn here.
 // Everything is measured on the lot. A wall is { id, side, from, to, at }: one straight side of one room.
-import { areaOf, centreOf, common, edgesOf, goodShape, insideRoom, isFlat, join, lotRects, OUTWARD, round, setLotShape, takeAway } from './plan.js';
+import { areaOf, centreOf, common, edgesOf, goodShape, insideRoom, isFlat, join, lotRects, onGrid, OUTWARD, round, setLotShape, takeAway } from './plan.js';
 
 const SMOOTH = .3, SHORT = .45, ALIGN = .45, REACH = .9, OVERSHOOT = .5, STUB = .6;      // metres
 
@@ -21,7 +21,7 @@ const near = (v, list, slack) => { let best = null, far = slack; for (const t of
 const linesOf = (rooms, flat) => rooms.flatMap(r => lotRects(r).flatMap(q => flat ? [q[1], q[3]] : [q[0], q[2]]));
 const wallsAcross = (rooms, flat, v) => rooms.flatMap(r => (flat ? ['left', 'right'] : ['back', 'front']).flatMap(side => edgesOf(lotRects(r), side))).filter(e => v > e.from - .05 && v < e.to + .05).map(e => e.at);
 // The end of a line reaches for a wall just ahead of it, or drops back to one it has just crossed.
-function reachWall(rooms, s, end) { const way = Math.sign(s.to - s.from) * (end === 'to' ? 1 : -1), v = s[end], ahead = wallsAcross(rooms, s.flat, s.at).filter(w => (w - v) * way < REACH && (w - v) * way > -OVERSHOOT).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; s[end] = ahead ?? Math.round(v * 10) / 10; }
+function reachWall(rooms, s, end) { const way = Math.sign(s.to - s.from) * (end === 'to' ? 1 : -1), v = s[end], ahead = wallsAcross(rooms, s.flat, s.at).filter(w => (w - v) * way < REACH && (w - v) * way > -OVERSHOOT).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; s[end] = ahead ?? onGrid(v); }
 function closeLoop(list) {
   const a = list[0], b = list.at(-1); if (list.length < 3) return false; const start = a.flat ? [a.from, a.at] : [a.at, a.from], end = b.flat ? [b.to, b.at] : [b.at, b.to], long = list.reduce((s, q) => s + Math.abs(q.to - q.from), 0); if (Math.hypot(start[0] - end[0], start[1] - end[1]) > Math.max(1.1, long * .14)) return false;
   if (a.flat === b.flat) { a.from = b.from; list.pop(); if (list.length < 4) return false; } return true;
@@ -29,7 +29,7 @@ function closeLoop(list) {
 // points: [[x, z], ...] as drawn. Returns { walls: [{ flat, at, from, to }], closed }.
 export function tidyDrawing(points, rooms) {
   const list = straighten(simplify(points, SMOOTH)); if (!list.length) return { walls: [], closed: false }; const closed = closeLoop(list);
-  for (const s of list) s.at = round(near(s.at, linesOf(rooms, s.flat), ALIGN) ?? Math.round(s.at * 10) / 10); for (let i = 0; i < list.length - 1; i++) list[i].to = list[i + 1].at, list[i + 1].from = list[i].at;
+  for (const s of list) s.at = round(near(s.at, linesOf(rooms, s.flat), ALIGN) ?? onGrid(s.at)); for (let i = 0; i < list.length - 1; i++) list[i].to = list[i + 1].at, list[i + 1].from = list[i].at;
   if (closed) { list[0].from = list.at(-1).at; list.at(-1).to = list[0].at; } else { reachWall(rooms, list[0], 'from'); reachWall(rooms, list.at(-1), 'to'); }
   return { walls: list.filter(s => Math.abs(s.to - s.from) > .05).map(s => ({ flat: s.flat, at: s.at, from: round(Math.min(s.from, s.to)), to: round(Math.max(s.from, s.to)) })), closed, path: pathOf(list) };
 }

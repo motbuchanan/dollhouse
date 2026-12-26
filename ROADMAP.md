@@ -3,6 +3,7 @@
 Updated Dec 26 2026. Own repo, own save keys (all start with `dollhouse_`).
 
 ## State
+- v0.6 (Dec 26 2026): controls and camera. Drag any loose piece at once, snapping lines, distances in feet and inches, a turn handle, Fine tune (inch arrows, degrees, percent size), redo, panels that pull up and down, suggestions per room. The page cannot zoom or bounce. The camera goes all the way round, stays put when panels open, and can jump to a person and follow them. Full screen button for camera only.
 - v0.5 (Dec 26 2026): walls drawn with a finger. Around a new room, across a room to divide it, or partway for an inside wall (full, archway, half). Any wall can be dragged, and taking a shared wall away joins two rooms.
 - v0.4 (Dec 26 2026): House and yard. A floor plan where rooms are dragged, stretched and have corners pushed in; six outside looks with walls, roofs, trim, windows and doors; a lot with ground, fence and path; 45 yard pieces. Feedback is taps only.
 - v0.3 (Dec 26 2026): the realistic game. Homes with several rooms, 227 pieces, four styles (cottagecore, mid-century modern, industrial, modern farmhouse), body and face sliders, draped clothes, living with needs and traits, a food garden and pantry, undo, photos, save files, feedback form.
@@ -17,6 +18,13 @@ Updated Dec 26 2026. Own repo, own save keys (all start with `dollhouse_`).
 - plan.js: room shapes and where rooms sit on the lot, no drawing. walls.js: turns a finger drawing into straight walls, moves walls, joins rooms. Both are plain math and can be tested without a screen. contents.js: keeps furniture sensible when a room changes. lot.js: the floor plan and its panels. house.js: the outside. yard.js: plants and garden pieces. ground.js: grass, fence, path. feedback.js: the tap questions. page.js: buttons, swatches, icons.
 - A room has `w`, `d`, `at` (its back left corner on the lot), `shape` (the rectangles it is made of, missing when it is a plain rectangle) and `walls` (walls inside it). The old `cut` list from v0.4 is turned into `shape` when a home opens. A home has `yard` and `out` (the outside look). Older homes get these the first time they open.
 - `home.room` is -1 while the yard is open.
+- tune.js: small steps, hold-to-repeat buttons, feet and inches. guides.js: lining up and measuring. lockscreen.js: stops page zoom and bounce.
+
+## Camera rules
+- The view moves by itself only when she asks for it: a view button, a name, another room, the People close-up or the floor plan. Leaving People or the floor plan brings back the view she had.
+- Opening a panel crops the picture and never shrinks it: `fitScreen` narrows the lens to match, and `spanNow()` gives the height of the picture.
+- `follow` is the number of the person being followed. `track` moves only the middle of the view.
+- Walls between the camera and the room are swapped to an invisible material that still casts shadows (`hideNearWalls`). `showAllWalls` must run before a room is thrown away.
 
 ## Decided
 - Grown-up and realistic, real adult proportions. The elegant look is the cue.

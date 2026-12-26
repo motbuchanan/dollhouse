@@ -329,3 +329,9 @@ export const SWATCHES = {
   petals: ['#f4f1e8', '#efc9cf', '#d9a0a0', '#c76f74', '#a5343a', '#c8553d', '#e2954a', '#e2b84a', '#a9b4d6', '#7f8fc4', '#8d7bb5', '#6d4a78'],
   stone: ['#d8cbb2', '#c2b9aa', '#b5ab9b', '#a39a8b', '#8f887c', '#6f6d68', '#b9ae9c', '#c99a80'],
 };
+// What the catalog suggests first in each kind of room.
+export const FOR_ROOM = {
+  living: ['roll-sofa', 'low-sofa', 'chesterfield', 'wing', 'swivel', 'rail', 'shelf-table', 'ellipse', 'trestle', 'windsor', 'bow-back', 'hutch', 'credenza', 'library', 'carpet', 'round-rug', 'pillow', 'easel', 'pleated', 'gallery', 'hearth-stone', 'casement', 'potted_plant_01'], bedroom: ['iron', 'slat-bed', 'padded-bed', 'bedside', 'chest', 'armoire', 'fluted-wardrobe', 'open-closet', 'quilt', 'pillow', 'pleated', 'mushroom', 'carpet', 'moorish-mirror', 'vanity-stool', 'wing', 'casement', 'curtain', 'gallery', 'potted_plant_02'], bath: ['tub', 'basin', 'washstand', 'wc', 'rack', 'roll-towel', 'door-mat', 'milking', 'garden-seat', 'moorish-mirror', 'sunburst', 'casement', 'potted_plant_02'],
+  study: ['writing', 'bow-back', 'library', 'cubes', 'etagere', 'library-books', 'globe', 'architect', 'torchere', 'wing', 'chesterfield', 'carpet', 'collage', 'casement', 'potted_plant_01'], garden: ['bed-long', 'bed-square', 'crop-pot', 'herb-pot', 'potted_plant_01', 'potted_plant_02', 'garden-seat', 'wellies', 'kiondo', 'milking', 'casement', 'picture-window'], empty: ['roll-sofa', 'wing', 'writing', 'iron', 'library', 'trestle', 'carpet', 'easel', 'casement', 'gallery', 'potted_plant_01', 'inner-half'],
+  yard: ['tree-oak', 'tree-apple', 'tree-cherry', 'hydrangea', 'roses', 'lavender', 'wildflowers', 'shrub-round', 'hedge', 'bed-long', 'bed-square', 'garden-bench', 'rose-arch', 'pergola', 'stone-patio', 'gravel-path', 'fence-picket', 'gate', 'lantern', 'birdbath', 'pond', 'greenhouse'],
+};

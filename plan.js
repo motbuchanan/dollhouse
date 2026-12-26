@@ -3,7 +3,8 @@
 // a room without one fills its whole box. "at" is the back left corner of the box on the lot. "walls" are walls that stand
 // inside the room: { a: [x, z], b: [x, z], kind }. x runs left to right, z runs back to front.
 export const CORNERS = ['bl', 'br', 'fl', 'fr'], NARROWEST = .8, WALL = .3, YARD_EDGE = .8;
-export const round = v => Math.round(v * 100) / 100; const EPS = .005;
+export const round = v => Math.round(v * 1000) / 1000; const EPS = .005;
+const GRID = .1524; export const onGrid = v => round(Math.round(v / GRID) * GRID);      // six inches, so drawn rooms come out in tidy sizes
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const OUTWARD = { front: 1, right: 1, back: -1, left: -1 }, isFlat = side => side === 'back' || side === 'front';      // flat walls run along x
 
@@ -55,7 +56,7 @@ const cornerSpot = (room, c, inset = .05) => [c[1] === 'l' ? -room.w / 2 + inset
 export const cornerIsIn = (room, c) => !insideRoom(room, ...cornerSpot(room, c));
 const cornerRect = (room, c, a, b) => { const x0 = c[1] === 'l' ? -room.w / 2 : room.w / 2 - a, z0 = c[0] === 'b' ? -room.d / 2 : room.d / 2 - b; return [x0, z0, x0 + a, z0 + b]; };
 // The rectangles this room would have with a corner pushed in, or squared off again.
-export function flipCorner(room, c) { const own = rectsOf(room); if (!cornerIsIn(room, c)) return takeAway(own, [cornerRect(room, c, round(room.w * .35), round(room.d * .35))]); const empty = takeAway([[-room.w / 2, -room.d / 2, room.w / 2, room.d / 2]], own), [x, z] = cornerSpot(room, c); return join(own, reachable(empty, x, z)); }
+export function flipCorner(room, c) { const own = rectsOf(room); if (!cornerIsIn(room, c)) return takeAway(own, [cornerRect(room, c, onGrid(room.w * .35), onGrid(room.d * .35))]); const empty = takeAway([[-room.w / 2, -room.d / 2, room.w / 2, room.d / 2]], own), [x, z] = cornerSpot(room, c); return join(own, reachable(empty, x, z)); }
 function reachable(rects, x, z) { const seen = [rects.findIndex(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])]; for (const i of seen) rects.forEach((r, k) => { const q = rects[i]; if (q && !seen.includes(k) && Math.min(r[2], q[2]) - Math.max(r[0], q[0]) > -EPS && Math.min(r[3], q[3]) - Math.max(r[1], q[1]) > -EPS) seen.push(k); }); return seen.map(i => rects[i]).filter(Boolean); }
 // Makes the box longer or shorter down its middle, so walls on the far side move and pushed-in corners keep their size.
 export function stretchBox(room, key, change) { const i = key === 'w' ? 0 : 1, move = v => round(v + (v > .01 ? change / 2 : -change / 2)); if (room.shape) room.shape = room.shape.map(r => r.map((v, k) => k % 2 === i ? move(v) : v)).filter(r => r[2] - r[0] > EPS && r[3] - r[1] > EPS); for (const w of room.walls ?? []) for (const p of [w.a, w.b]) if (Math.abs(p[i]) > .01) p[i] = move(p[i]); room[key] = round(room[key] + change); }
@@ -79,10 +80,10 @@ export const roomFits = (room, rooms, yard) => onLot(room, yard) && !rooms.some(
 // Edges of a room's rectangle, used to line rooms up with each other.
 function lines(rooms, room, axis) { const out = []; for (const r of rooms) if (r.id !== room.id && r.at) for (const s of lotStrips(r)) out.push(axis ? s.z0 : s.x0, axis ? s.z1 : s.x1); return out; }
 const NEAR = .35;
-function pull(v, size, targets) { let best = null; for (const t of targets) for (const gap of [t - v, t - (v + size)]) if (Math.abs(gap) < NEAR && (best === null || Math.abs(gap) < Math.abs(best))) best = gap; return round(best === null ? Math.round(v * 10) / 10 : v + best); }
+function pull(v, size, targets) { let best = null; for (const t of targets) for (const gap of [t - v, t - (v + size)]) if (Math.abs(gap) < NEAR && (best === null || Math.abs(gap) < Math.abs(best))) best = gap; return round(best === null ? onGrid(v) : v + best); }
 // Where a dragged room should land: lined up with its neighbours when it is close to them.
 export function snapRoom(room, x, z, rooms, yard) { const e = YARD_EDGE, at = [clamp(pull(x, room.w, lines(rooms, room, 0)), -yard.w / 2 + e, yard.w / 2 - e - room.w), clamp(pull(z, room.d, lines(rooms, room, 1)), -yard.d / 2 + e, yard.d / 2 - e - room.d)]; return at.map(round); }
-export function snapEdge(v, room, rooms, axis) { let best = Math.round(v * 10) / 10, far = .25; for (const t of lines(rooms, room, axis)) if (Math.abs(t - v) < far) { far = Math.abs(t - v); best = t; } return round(best); }
+export function snapEdge(v, room, rooms, axis) { let best = onGrid(v), far = .25; for (const t of lines(rooms, room, axis)) if (Math.abs(t - v) < far) { far = Math.abs(t - v); best = t; } return round(best); }
 // Finds a free place for a new room, as close to the rest of the house as it can.
 export function findPlace(room, rooms, yard) {
   const others = rooms.filter(r => r !== room && r.at); if (!others.length) { room.at = [round(-room.w / 2), round(-room.d / 2 - 1)]; return true; }

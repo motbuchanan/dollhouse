@@ -114,7 +114,7 @@ export const LOWER_NAMES = { none: 'None', beadboard: 'Beadboard', panelled: 'Pa
 const FACE = { back: 0, left: Math.PI / 2 };
 // A group for one straight wall piece. Inside it, x runs along the wall from its middle and z points into the room.
 function wallPiece(parent, side, run, extra = 0) {
-  const g = new T.Group(), mid = (run.from + run.to) / 2; g.rotation.y = FACE[side]; if (side === 'back') g.position.set(mid, 0, run.at + extra); else g.position.set(run.at + extra, 0, mid); parent.add(g); return g;
+  const g = new T.Group(), mid = (run.from + run.to) / 2; g.rotation.y = FACE[side]; if (side === 'back') g.position.set(mid, 0, run.at + extra); else g.position.set(run.at + extra, 0, mid); g.userData.walls = [[side, run.at]]; parent.add(g); return g;
 }
 // The openings that belong to one wall piece, measured from its middle.
 function holesIn(run, side, list) { const mid = (run.from + run.to) / 2, turn = side === 'left' ? -1 : 1; return list.filter(([a, b]) => (a + b) / 2 > run.from && (a + b) / 2 < run.to).map(([a, b, c, d, solid]) => { const p = (a - mid) * turn, q = (b - mid) * turn; return [Math.min(p, q), Math.max(p, q), c, d, solid]; }); }
@@ -130,10 +130,10 @@ const LOW_WALL = .95;
 function lowWall(room, look, side, run) { const g = wallPiece(room, side, run), L = run.to - run.from, face = new Boxes(plain(look.lower?.kind !== 'none' && look.lower ? look.lower.color : look.wall.color, .7)), cap = new Boxes(wood(look.beam)); face.add(L - .002, LOW_WALL, THICK - .1, 0, 0, -(THICK - .1) / 2, .004).done(g); cap.add(L + .04, .05, THICK - .04, 0, LOW_WALL, -(THICK - .1) / 2, .01).done(g); }
 // Fills the gap behind the walls where a back wall meets a left wall.
 function cornerPosts(room, look, shape) {
-  for (const b of runs(shape, 'back')) for (const l of runs(shape, 'left')) if (!b.low && !l.low && Math.abs(b.from - l.at) < .01 && Math.abs(l.from - b.at) < .01) { const post = new T.Mesh(new T.BoxGeometry(THICK, HEIGHT, THICK), plaster(look.wall.color)); post.position.set(l.at - THICK / 2, HEIGHT / 2, b.at - THICK / 2); post.castShadow = true; room.add(post); }
+  for (const b of runs(shape, 'back')) for (const l of runs(shape, 'left')) if (!b.low && !l.low && Math.abs(b.from - l.at) < .01 && Math.abs(l.from - b.at) < .01) { const post = new T.Mesh(new T.BoxGeometry(THICK, HEIGHT, THICK), plaster(look.wall.color)); post.position.set(l.at - THICK / 2, HEIGHT / 2, b.at - THICK / 2); post.castShadow = true; post.userData.walls = [['back', b.at], ['left', l.at]]; room.add(post); }
 }
 function beams(room, look, shape) {
-  const b = new Boxes(wood(look.beam)); for (const r of runs(shape, 'back').filter(r => !r.low)) b.add(r.to - r.from + THICK + .02, .06, THICK + .02, (r.from + r.to - THICK) / 2, HEIGHT, r.at - THICK / 2, .008); for (const r of runs(shape, 'left').filter(r => !r.low)) b.add(THICK + .02, .058, r.to - r.from, r.at - THICK / 2, HEIGHT, (r.from + r.to) / 2, .008); b.done(room);
+  for (const side of ['back', 'left']) for (const r of runs(shape, side).filter(r => !r.low)) { const g = new T.Group(), b = new Boxes(wood(look.beam)); g.userData.walls = [[side, r.at]]; if (side === 'back') b.add(r.to - r.from + THICK + .02, .06, THICK + .02, (r.from + r.to - THICK) / 2, HEIGHT, r.at - THICK / 2, .008); else b.add(THICK + .02, .058, r.to - r.from, r.at - THICK / 2, HEIGHT, (r.from + r.to) / 2, .008); b.done(g); room.add(g); }
 }
 // Open sides: a low edge along the front and right. Ends reach out around outer corners and stop short at inner ones.
 function edgeSpans(shape, side, outerEnd) {
@@ -148,7 +148,7 @@ function lowEdges(g, look, shape) {
 }
 // Stone or brick on the cut end of a wall, wherever it can be seen.
 function wallEnds(g, kind, shape) {
-  const seen = (side, r) => !(side === 'back' ? insideRoom(shape, r.to + .02, r.at - .02) : insideRoom(shape, r.at - .02, r.to + .02)); for (const side of ['back', 'left']) for (const r of runs(shape, side)) if (!r.low && seen(side, r)) masonry(g, kind, THICK, HEIGHT, .07, m => { if (side === 'back') { m.position.set(r.to, 0, r.at - THICK / 2); m.rotation.y = Math.PI / 2; } else m.position.set(r.at - THICK / 2, 0, r.to); });
+  const seen = (side, r) => !(side === 'back' ? insideRoom(shape, r.to + .02, r.at - .02) : insideRoom(shape, r.at - .02, r.to + .02)); for (const side of ['back', 'left']) for (const r of runs(shape, side)) if (!r.low && seen(side, r)) { const end = new T.Group(); end.userData.walls = [[side, r.at]]; g.add(end); masonry(end, kind, THICK, HEIGHT, .07, m => { if (side === 'back') { m.position.set(r.to, 0, r.at - THICK / 2); m.rotation.y = Math.PI / 2; } else m.position.set(r.at - THICK / 2, 0, r.to); }); }
 }
 // ---------- walls that stand inside a room ----------
 export const STANDING = { full: 'Full wall', arch: 'With an archway', half: 'Half wall' }, HALF = 1.05, ARCH = .5;      // metres: height of a half wall, half the width of an archway
