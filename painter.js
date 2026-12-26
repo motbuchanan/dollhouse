@@ -17,7 +17,7 @@ export const TIMES = {
   morning: { name: 'Morning', sun: '#ffe9cf', power: 4.6, sky: ['#e6ecf2', '#fff3e2'], skyPower: 1.1, fill: .27, room: .34, back: '#a6aca0', out: '#eef4f2', lamps: .12, from: [.55, .75, .5] },
   afternoon: { name: 'Afternoon', sun: '#ffdcae', power: 5, sky: ['#e6ecf2', '#fff0dc'], skyPower: 1.05, fill: .25, room: .32, back: '#9aa093', out: '#e6eeea', lamps: .2, from: [.8, .6, .3] },
   evening: { name: 'Evening', sun: '#ff9a5a', power: 2.3, sky: ['#8f9cc0', '#c79a86'], skyPower: .5, fill: .12, room: .15, back: '#6b6a6e', out: '#e0a27c', lamps: 1, glow: .3, from: [.95, .32, .3] },
-  night: { name: 'Night', sun: '#8fa6d8', power: 1.3, sky: ['#4a5a86', '#3f4a70'], skyPower: .7, fill: .16, room: .12, back: '#2f343c', out: '#232c44', lamps: 1.3, glow: .6, from: [.5, .8, .35] },
+  night: { name: 'Night', sun: '#8fa6d8', power: 1.3, sky: ['#4a5a86', '#3f4a70'], skyPower: .7, fill: .16, room: .12, back: '#474a50', out: '#232c44', lamps: 1.3, glow: .6, from: [.5, .8, .35] },
 };
 const LAMPS = 5;
 
@@ -28,8 +28,8 @@ export class Painter {
     if (query.has('still')) this.sharpness = 1;
   }
   makeLights() {
-    const s = this.scene; s.background = new T.Color(BACKDROP);
-    const ground = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshStandardMaterial({ color: BACKDROP, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.3; ground.receiveShadow = true; s.add(ground); this.groundMesh = ground;
+    const s = this.scene; s.background = new T.Color(BACKDROP); s.fog = new T.Fog(BACKDROP, 62, 118);
+    const ground = new T.Mesh(new T.CircleGeometry(120, 48), new T.MeshStandardMaterial({ color: BACKDROP, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.3; ground.receiveShadow = true; s.add(ground); this.groundMesh = ground;
     this.sun = this.lamp('#ffdcae', 5); this.skies = [this.lamp('#e6ecf2', 1.05), this.lamp('#fff0dc', 1.05)]; this.fill = new T.HemisphereLight('#ffffff', '#d9c6ab', .25); s.add(this.fill); this.quickLight();
     this.bulbs = Array.from({ length: LAMPS }, () => { const b = new T.PointLight('#ffc98a', 0, 6, 1.7); s.add(b); return b; });
   }
@@ -47,11 +47,11 @@ export class Painter {
     this.size = s; this.quick = make(4, true); this.one = make(0, true); this.rest = make(0, false); this.finish.u.quick.value = this.quick.texture; this.finish.u.rest.value = this.rest.texture; this.add.u.frame.value = this.one.texture; this.moved();
   }
   // Fits the shadows to the size of the room, so a small room gets sharper ones.
-  setReach(metres) { this.reach = metres; for (const l of [this.sun, ...this.skies]) { Object.assign(l.shadow.camera, { left: -metres, right: metres, top: metres, bottom: -metres }); l.shadow.camera.updateProjectionMatrix(); } this.sceneChanged(); }
-  setTime(name) { const t = this.time = TIMES[name] ?? TIMES.afternoon; this.SUN.set(...t.from).normalize(); this.sun.color.set(t.sun); this.sun.intensity = t.power; this.skies.forEach((l, i) => l.color.set(t.sky[i])); this.fill.intensity = t.fill; this.scene.environmentIntensity = t.room; this.scene.background.set(t.back); this.groundMesh.material.color.set(t.back); this.groundMesh.material.emissive.set(t.back); this.groundMesh.material.emissiveIntensity = t.glow ?? 0; this.sceneChanged(); }
+  setReach(metres) { this.reach = metres; this.away = Math.max(10, metres * 1.7); for (const l of [this.sun, ...this.skies]) { Object.assign(l.shadow.camera, { left: -metres, right: metres, top: metres, bottom: -metres, far: this.away * 2 + 6 }); l.shadow.normalBias = .014 * Math.max(1, metres / 5); l.shadow.camera.updateProjectionMatrix(); } this.sceneChanged(); }
+  setTime(name) { const t = this.time = TIMES[name] ?? TIMES.afternoon; this.SUN.set(...t.from).normalize(); this.sun.color.set(t.sun); this.sun.intensity = t.power; this.skies.forEach((l, i) => l.color.set(t.sky[i])); this.fill.intensity = t.fill; this.scene.environmentIntensity = t.room; this.scene.background.set(t.back); this.scene.fog.color.set(t.back); this.groundMesh.material.color.set(t.back); this.groundMesh.material.emissive.set(t.back); this.groundMesh.material.emissiveIntensity = t.glow ?? 0; this.sceneChanged(); }
   // Lamps nearest the middle of the view light the room; the rest only glow.
   setLamps(spots) { this.bulbs.forEach((b, i) => { const s = spots[i]; b.intensity = s ? s.power * this.time.lamps : 0; if (s) { b.position.copy(s.at); b.color.set(s.color); } }); }
-  aim(light, direction) { light.position.copy(light.target.position).addScaledVector(direction, 10); light.shadow.needsUpdate = true; }
+  aim(light, direction) { light.position.copy(light.target.position).addScaledVector(direction, this.away ?? 10); light.shadow.needsUpdate = true; }
   quickLight() { this.aim(this.sun, this.SUN); this.skies.forEach((l, i) => { l.visible = true; l.intensity = this.time.skyPower; this.aim(l, QUICK_SKY[i]); }); }
   // For one resting sample the sun shifts inside its disc and one sky light looks from somewhere new.
   sampleLight(i) {

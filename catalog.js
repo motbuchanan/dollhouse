@@ -1,6 +1,6 @@
 // Everything that can go in a home. To add a library piece, add one line here and its model to a pack.
 // name, kind, and extras. Kinds: floor, small (sits on things), rug, wall, ceiling, window, door.
-export const CATEGORIES = [['seats', 'Seating'], ['tables', 'Tables'], ['storage', 'Storage'], ['beds', 'Beds'], ['kitchen', 'Kitchen'], ['bath', 'Bath'], ['lights', 'Lights'], ['rugs', 'Rugs and fabric'], ['walls', 'Walls'], ['openings', 'Doors and windows'], ['build', 'Building'], ['garden', 'Garden'], ['little', 'Little things'], ['hobby', 'Hobbies and pets']];
+export const CATEGORIES = [['seats', 'Seating'], ['tables', 'Tables'], ['storage', 'Storage'], ['beds', 'Beds'], ['kitchen', 'Kitchen'], ['bath', 'Bath'], ['lights', 'Lights'], ['rugs', 'Rugs and fabric'], ['walls', 'Walls'], ['openings', 'Doors and windows'], ['build', 'Building'], ['trees', 'Trees'], ['shrubs', 'Shrubs and flowers'], ['fences', 'Fences and paths'], ['outside', 'Outside'], ['garden', 'Food garden'], ['little', 'Little things'], ['hobby', 'Hobbies and pets']];
 const list = (cat, pack, kind, rows) => rows.trim().split('\n').map(r => { const [id, name, more = ''] = r.split('|').map(s => s.trim()); return { id, name, cat, pack, kind, ...Object.fromEntries(more.split(' ').filter(Boolean).map(p => { const [k, v = '1'] = p.split('='); return [k, isNaN(v) ? v : Number(v)]; })) }; });
 export const ITEMS = [
   ...list('seats', 'seats', 'floor', `
@@ -264,6 +264,56 @@ export const ITEMS = [
     hearth-stone | Stone fireplace | fire back
     hearth-brick | Brick fireplace | fire back
     hearth-white | Classic fireplace | fire back`),
+  ...list('trees', '', 'floor', `
+    tree-oak | Oak | yard trunk=.3 water
+    tree-maple | Autumn maple | yard trunk=.25 water
+    tree-birch | Birch | yard trunk=.18 water
+    tree-apple | Apple tree | yard trunk=.2 water
+    tree-cherry | Cherry blossom | yard trunk=.2 water
+    tree-olive | Olive tree | yard trunk=.22 water
+    tree-pine | Pine | yard trunk=.5 water
+    tree-cypress | Cypress | yard trunk=.35 water`),
+  ...list('shrubs', '', 'floor', `
+    shrub-round | Round boxwood | yard water
+    hedge | Hedge | yard edge
+    hydrangea | Hydrangea | yard water
+    roses | Rose bush | yard water
+    lavender | Lavender | yard water
+    sunflowers | Sunflowers | yard water
+    daisies | Daisies | yard water
+    tulips | Tulips | yard water
+    wildflowers | Wildflowers | yard water
+    tall-grass | Tall grass | yard
+    fern | Fern | yard water`),
+  ...list('fences', '', 'floor', `
+    fence-picket | Picket fence | yard edge
+    fence-rail | Rail fence | yard edge
+    fence-panel | Wood fence | yard edge
+    fence-iron | Iron fence | yard edge
+    stone-wall | Stone wall | yard edge
+    gate | Garden gate | yard edge walk`),
+  ...list('fences', '', 'rug', `
+    step-stones | Stepping stones | yard
+    gravel-path | Gravel path | yard
+    gravel-patch | Gravel square | yard
+    stone-patio | Stone patio | yard
+    deck | Wood deck | yard`),
+  ...list('outside', '', 'floor', `
+    garden-bench | Garden bench | yard sit=.45 seats=2
+    rose-arch | Rose arch | yard walk
+    arbor | Garden arch | yard walk
+    pergola | Pergola | yard walk
+    lantern | Garden lantern | yard
+    shed | Garden shed | yard
+    greenhouse | Greenhouse | yard water
+    pond | Pond | yard
+    well | Stone well | yard
+    birdbath | Bird bath | yard
+    firepit | Fire pit | yard
+    boulders | Boulders | yard
+    beehive | Beehive | yard
+    clothesline | Clothesline | yard
+    mailbox | Mailbox | yard`),
 ];
 export const CATALOG = new Map(ITEMS.map(i => [i.id, i]));
 export const PACKS = ['seats', 'storage', 'beds', 'lights', 'decor', 'kitchen', 'hobby', 'openings'];
@@ -275,4 +325,7 @@ export const SWATCHES = {
   cloth: ['#f0e8da', '#d9c8ab', '#b7a78e', '#8c7b68', '#5b4a3e', '#2f2e30', '#7f99b4', '#4a607a', '#74a7ff', '#8f9473', '#6f7650', '#3f5a4c', '#c8642e', '#a65f43', '#8c4f2b', '#d08a3a', '#c98d8d', '#8d4a52', '#7d6a8c', '#c9c6c0'],
   wood: ['#e2cba6', '#d3b48c', '#b99468', '#a08261', '#8a6a4b', '#7a5238', '#5e4a3a', '#4a3426', '#2c2621', '#f1efe9', '#a3b096', '#5b6f86', '#26282b', '#8d9a86'],
   paint: ['#f5f3ee', '#f4ead9', '#ece2d0', '#ddd2bd', '#cfcac1', '#b8b3a8', '#a3b096', '#8fa08c', '#5f7466', '#3f5a4c', '#a9b9c4', '#7f99b4', '#4a607a', '#34465a', '#e3c9b8', '#c99a80', '#a65f43', '#d9b36a', '#c3a5a5', '#4b4a4d'],
+  leaves: ['#7d9a58', '#5d7d47', '#3f5f3a', '#94a95a', '#9aa686', '#b9a24a', '#c8863a', '#b8693a', '#a5443a', '#8d4a52', '#efc9cf', '#f1ece2'],
+  petals: ['#f4f1e8', '#efc9cf', '#d9a0a0', '#c76f74', '#a5343a', '#c8553d', '#e2954a', '#e2b84a', '#a9b4d6', '#7f8fc4', '#8d7bb5', '#6d4a78'],
+  stone: ['#d8cbb2', '#c2b9aa', '#b5ab9b', '#a39a8b', '#8f887c', '#6f6d68', '#b9ae9c', '#c99a80'],
 };

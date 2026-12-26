@@ -1,3 +1,6 @@
+import { lookFor } from './house.js';
+import { placeRooms } from './plan.js';
+
 // The four looks, and a furnished starting point for every kind of room in each of them.
 export const STYLES = {
   cottage: { name: 'Cottagecore', wall: { kind: 'paint', color: '#f4ead9' }, lower: { kind: 'beadboard', color: '#a3b096' }, floor: { kind: 'parquet', color: '#c3b7ab' }, trim: '#efe7d8', beam: '#5e4a3a', edge: 'stone', time: 'afternoon',
@@ -55,4 +58,14 @@ export function makeRoom(type, style, name) {
   if (type === 'bath') { look.floor = { ...S.bath }; if (look.accent?.kind === 'panel') look.accent = { kind: 'paint', color: S.wall.color }; look.lower = look.lower.kind === 'none' && style !== 'industrial' ? { kind: 'panelled', color: S.trim === '#6a4630' ? '#efe7d8' : S.trim } : look.lower; } if (type === 'garden') { look.floor = { kind: 'flagstone', color: '#b9b3a7' }; look.accent = null; look.lower = { kind: 'none', color: '#f4ead9' }; } if (type === 'bedroom') { look.accent = style === 'industrial' ? S.accent : { kind: 'paper', color: S.papers[1], pattern: S.papers[0], second: S.papers[2] }; if (style !== 'cottage') look.lower = { kind: 'none', color: S.trim }; }
   return { id: newId(), name: name ?? label, type, style, w, d, look, items: furnish(type, style, w, d) };
 }
-export function makeHome(name, style, person) { return { id: newId(), name, style, time: STYLES[style].time, room: 0, rooms: ['living', 'bedroom', 'bath', 'garden'].map(t => makeRoom(t, style)), people: [person], basket: {} }; }
+// Where the four starting rooms go, so a new house has a sensible shape.
+const START_AT = { living: [-5.1, -.6], bedroom: [-5.1, -4.6], bath: [-.6, -3.6], garden: [.5, -.6] };
+export function makeHome(name, style, person) {
+  const rooms = Object.keys(START_AT).map(t => ({ ...makeRoom(t, style), at: [...START_AT[t]] })); return settleHome({ id: newId(), name, style, time: STYLES[style].time, room: 0, rooms, people: [person], basket: {} });
+}
+// Gives a home a lot, an outside, and a place for every room. Homes from before there was a yard get one here.
+export function settleHome(home) { home.out ??= lookFor(home.style); home.out.slots ??= {}; home.yard ??= makeYard(); placeRooms(home.rooms, home.yard); return home; }
+function makeYard() {
+  const W = 20, D = 17, items = [], add = (...a) => items.push(makeItem(...a)), R = W / 2, B = D / 2; add('tree-oak', -R + 2.1, B - 3); add('tree-birch', R - 1.6, -B + 1.8); add('tree-apple', R - 2, B - 2.4); add('tree-pine', -R + 1.7, -B + 1.7); add('bed-long', R - 2, .9, 90, { crop: 'corn', since: 0 }); add('bed-long', R - 3.3, .9, 90, { crop: 'pumpkin', since: 0 }); add('garden-bench', -R + 2.4, B - 5.2, 60); add('lavender', -4, 4.7); add('lavender', -2.7 - .9, 4.7 + .02); add('hydrangea', -4.9, 4.7); add('roses', 1.4, 4.4); add('shrub-round', 2.5, 4.35); add('hydrangea', 3.6, 4.4); add('daisies', 4.9, 4.4); add('lantern', -1.4, 6.2); add('birdbath', 3.6, 6.4); add('mailbox', -3.5, B - .7);
+  return { id: 'yard', name: 'House and yard', type: 'yard', w: W, d: D, look: { ground: 'lawn', fence: 'fence-picket', path: 'stones' }, items };
+}

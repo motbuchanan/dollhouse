@@ -1,10 +1,11 @@
 // Pieces the game builds itself: kitchen units, fireplaces, inside walls, garden beds and the food that grows in them.
 import * as T from './three-kit.js';
 import { plain, plaster, wood } from './surfaces.js';
+import { GARDEN, partsOfGarden } from './yard.js';
 import { Boxes, HEIGHT, masonry } from './room.js';
 
 const DEFAULTS = { cabinet: '#8fa08c', counter: '#a27f5c', metal: '#b48a4a', wall: '#f4ead9', wood: '#8a6a4b', clay: '#b5694a', mantel: '#5e4a3a' };
-export const PART_KIND = { cabinet: 'paint', counter: 'wood', metal: 'metal', wall: 'paint', wood: 'wood', clay: 'paint', mantel: 'wood' };
+export const PART_KIND = { cabinet: 'paint', counter: 'wood', metal: 'metal', wall: 'paint', wood: 'wood', clay: 'paint', mantel: 'wood', leaves: 'leaves', petals: 'petals', bark: 'wood', stone: 'stone', trim: 'paint', door: 'paint', roof: 'paint', water: 'paint', sheet: 'cloth', towel: 'cloth', paint: 'paint' };
 const shiny = c => plain(c, .3, 1), china = () => plain('#f4f1ea', .18);
 function part(group, name, color, build, make = plain) { const b = new Boxes(make(color)); build(b); const m = b.done(group); if (m) { m.material.name = name; m.userData.part = name; } return m; }
 
@@ -118,5 +119,5 @@ const BUILD = {
   'inner-wall': c => innerWall(c, 'full'), 'inner-half': c => innerWall(c, 'half'), 'inner-arch': c => innerWall(c, 'arch'), column: c => { const g = new T.Group(); part(g, 'wood', c.wood, b => b.add(.16, HEIGHT, .16, 0, 0, 0, .01).add(.22, .16, .22, 0, 0, 0, .01).add(.22, .1, .22, 0, HEIGHT - .1, 0, .01), wood); return g; },
   'bed-long': c => bed(c, 1.95, .8), 'bed-square': c => bed(c, .95, .95), 'crop-pot': c => pot(c, .22, .39), 'herb-pot': c => { const g = pot(c, .065, .11), p = growPlant('basil', 3, 5); p.position.y = .095; p.scale.setScalar(.85); g.add(p); return g; },
 };
-export function buildMade(id, tint = {}) { return BUILD[id]({ ...DEFAULTS, ...(id.startsWith('hearth') ? { wall: '#f1efe9', paint: tint.stone } : {}), ...tint }); }
-export function madeParts(id) { const names = { unit: ['cabinet', 'counter', 'metal'], 'unit-wall': ['cabinet', 'metal'], 'shelf-open': ['wood', 'metal'], 'hearth-stone': ['mantel', 'stone'], 'hearth-brick': ['mantel', 'stone'], 'hearth-white': ['wall'], column: ['wood'], 'crop-pot': ['clay'], 'herb-pot': ['clay'] }; return names[id] ?? (id.startsWith('unit') || id === 'island' ? names.unit : id.startsWith('inner') ? ['wall'] : ['wood']); }
+export function buildMade(id, tint = {}) { if (GARDEN[id]) return GARDEN[id](tint); return BUILD[id]({ ...DEFAULTS, ...(id.startsWith('hearth') ? { wall: '#f1efe9', paint: tint.stone } : {}), ...tint }); }
+export function madeParts(id) { if (GARDEN[id]) return partsOfGarden(id); const names = { unit: ['cabinet', 'counter', 'metal'], 'unit-wall': ['cabinet', 'metal'], 'shelf-open': ['wood', 'metal'], 'hearth-stone': ['mantel', 'stone'], 'hearth-brick': ['mantel', 'stone'], 'hearth-white': ['wall'], column: ['wood'], 'crop-pot': ['clay'], 'herb-pot': ['clay'] }; return names[id] ?? (id.startsWith('unit') || id === 'island' ? names.unit : id.startsWith('inner') ? ['wall'] : ['wood']); }
