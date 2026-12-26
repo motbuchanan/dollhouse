@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="build" content="v0.1 · Dec 26 2026">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b1ccd7">
+<meta name="description" content="Ten taps that decide what gets built first in your Dollhouse.">
+<title>Dollhouse: you pick what gets built</title>
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url(fredoka.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:200 1000;font-display:swap;src:url(nunito.woff2) format('woff2')}
+:root{--sky:#b1ccd7;--ink:#1f3040;--soft:#3b5061;--card:#ffffff;--berry:#b23457;--berry-dark:#8c2342;--line:#8fb0be}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--sky);color:var(--ink);font:600 17px/1.4 Nunito,system-ui,sans-serif;touch-action:manipulation}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,11vw,56px)}
+h1.q{font-size:clamp(25px,7.4vw,36px)}
+h1:focus{outline:none}
+p{margin:0}
+.app{min-height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;min-height:44px}
+.path{flex:1;display:flex;gap:4px}
+.path i{flex:1;height:22px;background:var(--line);clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%);transition:background .3s}
+.path i.on{background:var(--berry)}
+.icon-btn{width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center}
+.icon-btn svg{width:24px;height:24px}
+[hidden]{display:none!important}
+main{flex:1;display:flex;flex-direction:column;gap:14px;padding:8px 0 20px}
+.help{color:var(--soft)}
+.stage{position:relative}
+.stage img,.stage canvas{display:block;width:100%;height:auto}
+.fade{-webkit-mask-image:radial-gradient(closest-side,#000 95%,transparent);mask-image:radial-gradient(closest-side,#000 95%,transparent)}
+.lift .fade{-webkit-mask-image:none;mask-image:none}
+.lift{max-width:520px;width:100%;margin:-10px auto 0}
+.slider{display:block;width:min(100%,420px);margin:0 auto;height:44px;accent-color:var(--berry)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.list{display:grid;gap:10px}
+.pick{position:relative;border:3px solid transparent;background:var(--card);border-radius:16px;padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;transition:transform .12s}
+.pick:active{transform:scale(.97)}
+.pick img{display:block;width:100%;height:auto}
+.pick b{display:block;padding:9px 12px 2px;font-weight:800;line-height:1.2}
+.pick span.sub{display:block;padding:0 12px 11px;color:var(--soft);font-size:15px;line-height:1.3}
+.pick b:not(:has(+ .sub)){padding-bottom:11px}
+.list .pick{padding:3px 48px 3px 2px;min-height:56px;justify-content:center}
+.list .mark{top:50%;margin-top:-16px}
+.pick[aria-pressed=true]{border-color:var(--berry)}
+.mark{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:var(--berry);color:#fff;display:grid;place-items:center;font:600 18px/1 Fredoka,sans-serif;transform:scale(0);transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.pick[aria-pressed=true] .mark{transform:scale(1)}
+.nav{position:sticky;bottom:0;background:var(--sky);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap}
+.go{flex:1 1 160px;min-height:54px;border:0;border-radius:14px;background:var(--berry);color:#fff;font:600 20px/1.1 Fredoka,sans-serif;box-shadow:0 4px 0 var(--berry-dark);padding:8px 16px}
+.go:active{transform:translateY(4px);box-shadow:none}
+.go.plain{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.sofa{position:relative;width:min(100%,520px);margin:0 auto;aspect-ratio:900/560}
+.sofa>*{position:absolute;inset:0;width:100%;height:100%}
+.sofa .cloth{-webkit-mask:url(sofa-mask.png) center/100% 100% no-repeat;mask:url(sofa-mask.png) center/100% 100% no-repeat}
+.sofa .shade{mix-blend-mode:multiply;-webkit-mask:url(sofa-mask.png) center/100% 100% no-repeat;mask:url(sofa-mask.png) center/100% 100% no-repeat}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;padding:0}
+.dot.sel,.wheel.sel{border-color:var(--ink)}
+.wheel{width:60px;height:44px;border:3px solid #fff;border-radius:12px;padding:0;background:#fff}
+.chip{min-height:44px;border:0;border-radius:12px;background:#fff;padding:8px 14px;font-weight:800}
+.chip.sel{background:var(--ink);color:#fff}
+.person{display:grid;grid-template-columns:minmax(0,52%) 1fr;gap:12px;align-items:center}
+.person .pop{animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+.bio{font-size:19px;line-height:1.35}
+@keyframes pop{from{transform:scale(.86) rotate(-3deg)}to{transform:none}}
+@keyframes slide{from{transform:translateX(14px)}to{transform:none}}
+main.in{animation:slide .28s ease-out}
+textarea{width:100%;min-height:104px;border:3px solid var(--line);border-radius:14px;padding:12px;background:#fff;font-size:17px;resize:vertical}
+label{display:grid;gap:6px;font-weight:800}
+.answers{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:14px;padding:14px;font-size:15px;font-weight:600;user-select:text;-webkit-user-select:text}
+.ver{align-self:center;border:0;background:transparent;color:var(--soft);font-size:14px;min-height:44px;padding:0 14px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;width:max-content;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.toast.show{opacity:1}
+@media (orientation:landscape) and (max-height:500px){.lift{max-width:300px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top" id="top" hidden>
+    <button class="icon-btn" id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3040" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="path" id="path" role="img" aria-label="Progress"></div>
+  </div>
+  <main id="main"></main>
+  <div class="nav" id="nav"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// ---------- settings ----------
+const SAVE_KEY = 'dollhouse_questions_v1';
+const LIFT_FRAMES = 17;
+const LIFT_AUTOPLAY_MS = 6500;        // opens, holds, closes
+const TOAST_MS = 2200;
+const SOFA_COLORS = { '#e9e1d3': 'cream', '#d8738c': 'rose', '#4f8f8b': 'teal', '#e0a63c': 'gold', '#5d5a9b': 'violet' };
+
+// ---------- the questions ----------
+// kind: 'order' numbers the picks, 'many' allows up to max, 'one' allows a single pick
+const QUESTIONS = [
+  { id: 'fun', kind: 'order', max: 3, title: 'Which part is the most fun?', help: 'Tap your top three, favorite first. Your number one gets the most attention.', layout: 'list', options: [
+    ['person', 'Making the person', 'Face, hair, body, clothes'],
+    ['shell', 'Building the house', 'Walls, roof, windows, floor plan'],
+    ['decorate', 'Decorating inside', 'Furniture, wallpaper, color, clutter'],
+    ['garden', 'The yard and garden', 'Flowers, fences, paths, porches'],
+    ['story', 'Making up their story', 'Who they are and how they ended up there'] ] },
+  { id: 'styles', kind: 'many', max: 3, title: 'Which houses would you move somebody into?', help: 'Pick up to three, going by the name. These are early pictures; the real ones get their own shapes, porches and towers.', options: [
+    ['stone', 'Stone cottage', '', 'house-stone.jpg'], ['farmhouse', 'White farmhouse', '', 'house-farmhouse.jpg'], ['cabin', 'Log cabin', '', 'house-cabin.jpg'],
+    ['tudor', 'Storybook Tudor', '', 'house-tudor.jpg'], ['victorian', 'Painted Victorian', '', 'house-victorian.jpg'], ['midcentury', 'Mid-century', '', 'house-midcentury.jpg'] ] },
+  { id: 'start', kind: 'one', title: 'You get a new lot. How do you start?', help: 'Pick the one you would do most often.', layout: 'list', options: [
+    ['empty', 'Empty grass', 'I draw every wall myself'],
+    ['shell', 'A finished outside', 'I pick a house, then change it and fill it'],
+    ['rooms', 'Rooms that snap together', 'I drop in a kitchen, a bedroom, a porch'],
+    ['furnished', 'A house with furniture in it', 'I redo it the way I want'] ] },
+  { id: 'color', kind: 'one', report: 'How should color work?', title: 'Recolor the sofa', help: 'Try it, then pick how you want color to work.', demo: 'sofa', layout: 'list', options: [
+    ['wheel', 'Any color on anything', 'A full color wheel and patterns'],
+    ['sets', 'Good colors picked for me', 'A row of swatches that go together'],
+    ['both', 'Swatches first, wheel if I want it', ''] ] },
+  { id: 'doll', kind: 'one', report: 'How should people look?', title: 'Which one looks right to you?', help: 'Same person, two ways of drawing her.', layout: 'two', options: [
+    ['chunky', 'Small and round', 'Big head, short legs', 'doll-small.jpg'],
+    ['tall', 'Tall and slim', 'Closer to a real person', 'doll-tall.jpg'] ] },
+  { id: 'people', kind: 'many', max: 3, report: 'Most control over which parts of a person?', title: 'Meet somebody new', help: 'Shuffle a few. Then pick up to three things you want the most control over.', demo: 'person', layout: 'list', options: [
+    ['face', 'Face and body', ''], ['hair', 'Hair', ''], ['clothes', 'Clothes and outfits', ''],
+    ['traits', 'Personality and quirks', ''], ['bio', 'Job, home and backstory', ''], ['family', 'Families and couples', ''], ['pets', 'Pets', ''] ] },
+  { id: 'life', kind: 'many', max: 3, report: 'What happens once the house is done?', title: 'The house is done. Now what?', help: 'Pick up to three.', layout: 'list', image: 'inside.jpg', options: [
+    ['watch', 'Watch them live in it', 'They cook, sit, read, nap, wander'],
+    ['control', 'Tell them what to do', 'Tap a chair and they go sit'],
+    ['needs', 'Look after them', 'Hungry, tired, happy, like The Sims'],
+    ['photo', 'Take pictures of it', 'Good light, any angle, save to my phone'],
+    ['town', 'Put it in a town', 'All my houses on one street'],
+    ['next', 'Start the next one', 'The building is the fun part'] ] },
+  { id: 'money', kind: 'one', title: 'Should things cost play money?', help: 'Never real money. Just inside the game.', layout: 'list', options: [
+    ['free', 'No, everything is open', 'Use any item from the first day'],
+    ['budget', 'Give me a budget', 'Making it work is part of the fun'],
+    ['choose', 'Let me switch it on and off', ''] ] },
+  { id: 'season', kind: 'order', max: 2, title: 'Which season pack comes first?', help: 'Tap your top two. Each pack adds plants, decorations, clothes and furniture.', layout: 'two', options: [
+    ['spring', 'Spring', 'Blossoms, rain boots, baby animals', 'season-spring.jpg'], ['summer', 'Summer', 'Picnics, porches, roses', 'house-stone.jpg'],
+    ['autumn', 'Fall', 'Pumpkins, quilts, Halloween', 'season-autumn.jpg'], ['winter', 'Winter', 'Snow, lights, Christmas', 'season-winter.jpg'] ] },
+  { id: 'words', kind: 'text', title: 'Now in your own words', help: 'Skip any you like.', fields: [
+    ['dream', 'Describe a person and the house they live in. This could be the first one built.', 'She repairs clocks and lives in...'],
+    ['must', 'What would you be sad to find missing?', 'Bay windows? Curly hair? A cat?'],
+    ['bug', 'What bugs you about The Sims?', ''] ] },
+];
+
+const PEOPLE = ['artist', 'gardener', 'reader', 'baker', 'neighbor', 'painter', 'librarian', 'sailor'];
+const JOBS = ['repairs music boxes', 'runs the night bakery', 'names paint colors', 'paints other people\'s dogs', 'drives the bookmobile', 'grows prize dahlias', 'tunes church organs', 'writes the crossword', 'keeps the lighthouse', 'sells hats by mail'];
+const HOMES = ['in a stone cottage with one crooked window', 'on a houseboat with a tomato garden', 'on the top floor over a flower shop', 'in a log cabin full of clocks', 'in a pink house on a very gray street', 'in a farmhouse with eleven doors', 'in a converted train station'];
+const TWISTS = ['is hiding a goose in the bathtub', 'has never told anyone about the attic', 'won the house in a pie contest', 'is certain the neighbor is a spy', 'talks to the oven, and it works better', 'has a twin who lives next door', 'only ever wears yellow on Sundays'];
+
+// ---------- saved answers ----------
+const state = loadState();
+
+function freshState() { return { step: -1, answers: {} }; }
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (saved && Number.isInteger(saved.step) && saved.answers && typeof saved.answers === 'object') {
+      saved.step = Math.min(Math.max(saved.step, -1), QUESTIONS.length);
+      return saved;
+    }
+  } catch (err) { /* private browsing or damaged save: start fresh */ }
+  return freshState();
+}
+
+// Returns false when the phone refuses to save (private browsing); answers still live in memory.
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch (err) { return false; }
+}
+
+// ---------- small helpers ----------
+const byId = id => document.getElementById(id);
+const pickRandom = list => list[Math.floor(Math.random() * list.length)];
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function toast(message) {
+  const box = byId('toast');
+  box.textContent = message;
+  box.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => box.classList.remove('show'), TOAST_MS);
+}
+
+function showStep(step) {
+  state.step = step;
+  saveState();
+  render();
+  window.scrollTo(0, 0);
+  const heading = byId('main').querySelector('h1');
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+// Each step forward is a browser history entry, so the iPhone swipe-back goes back one question.
+function goTo(step) {
+  history.pushState({ step, inApp: true }, '');
+  showStep(step);
+}
+
+function goBack() {
+  if (history.state && history.state.inApp) history.back();
+  else { history.replaceState({ step: state.step - 1 }, ''); showStep(state.step - 1); }   // reopened mid-way: no history yet
+}
+
+function followHistory(event) {
+  if (event.state && Number.isInteger(event.state.step)) showStep(event.state.step);
+}
+
+function navButton(label, onTap, plain) {
+  return el('button', { className: plain ? 'go plain' : 'go', type: 'button', textContent: label, onclick: onTap });
+}
+
+// ---------- screens ----------
+function render() {
+  const main = byId('main');
+  main.replaceChildren();
+  main.classList.remove('in');
+  void main.offsetWidth;               // restarts the slide-in
+  main.classList.add('in');
+  byId('nav').replaceChildren();
+  byId('top').hidden = state.step < 0;
+  drawPath();
+  if (state.step < 0) return renderWelcome(main);
+  if (state.step >= QUESTIONS.length) return renderFinish(main);
+  renderQuestion(main, QUESTIONS[state.step]);
+}
+
+function drawPath() {
+  const houses = QUESTIONS.map((q, i) => el('i', { className: i < state.step ? 'on' : '' }));
+  byId('path').replaceChildren(...houses);
+  byId('path').setAttribute('aria-label', `Question ${Math.min(state.step + 1, QUESTIONS.length)} of ${QUESTIONS.length}`);
+}
+
+function renderWelcome(main) {
+  main.append(
+    el('h1', { textContent: 'Your Dollhouse' }),
+    el('p', { textContent: 'Slide to lift the roof. It\'s getting built for you, and you decide what goes in.' }),
+    makeRoofLift(),
+    el('p', { className: 'help', textContent: 'Ten questions, mostly tapping pictures. These are early pictures; your answers change the real thing.' }),
+    versionButton());
+  if (!saveState()) main.append(el('p', { textContent: 'This phone is not saving answers right now, so finish in one go.' }));
+  byId('nav').append(navButton('Start picking', () => goTo(0)));
+}
+
+function renderQuestion(main, q) {
+  main.append(el('h1', { className: 'q', textContent: q.title }));
+  if (q.help) main.append(el('p', { className: 'help', textContent: q.help }));
+  if (q.image) main.append(el('div', { className: 'stage fade' }, el('img', { src: q.image, alt: 'Inside the cottage: kitchen, table, sofa and bed', width: 1000, height: 800 })));
+  if (q.demo === 'sofa') main.append(makeSofaDemo());
+  if (q.demo === 'person') main.append(makePersonDemo());
+  main.append(q.kind === 'text' ? makeTextFields(q) : makeOptions(q));
+  byId('nav').append(navButton(state.step === QUESTIONS.length - 1 ? 'See my answers' : 'Next', () => leaveQuestion(q)));
+}
+
+function leaveQuestion(q) {
+  const answered = q.kind === 'text' || (state.answers[q.id] || []).length > 0;
+  if (!answered && leaveQuestion.warned !== q.id) {
+    leaveQuestion.warned = q.id;
+    toast('Nothing picked yet. Tap Next again to skip it.');
+    return;
+  }
+  goTo(state.step + 1);
+}
+
+// ---------- picking answers ----------
+function makeOptions(q) {
+  const layout = q.layout === 'list' ? 'list' : q.layout === 'two' ? 'grid two' : 'grid';
+  const wrap = el('div', { className: layout });
+  for (const [id, label, sub, image] of q.options) {
+    const button = el('button', { className: 'pick', type: 'button' });
+    button.dataset.id = id;
+    if (image) button.append(el('img', { src: image, alt: '', width: image.startsWith('doll') ? 640 : 880, height: image.startsWith('doll') ? 760 : 680 }));
+    button.append(el('b', { textContent: label }));
+    if (sub) button.append(el('span', { className: 'sub', textContent: sub }));
+    button.append(el('span', { className: 'mark' }));
+    button.onclick = () => { togglePick(q, id); paintPicks(q, wrap); };
+    wrap.append(button);
+  }
+  paintPicks(q, wrap);
+  return wrap;
+}
+
+function togglePick(q, id) {
+  const picks = state.answers[q.id] || [];
+  if (picks.includes(id)) state.answers[q.id] = picks.filter(p => p !== id);
+  else if (q.kind === 'one') state.answers[q.id] = [id];
+  else if (picks.length < q.max) state.answers[q.id] = [...picks, id];
+  else toast(`That's ${q.max} already. Tap one to take it back.`);
+  saveState();
+}
+
+function paintPicks(q, wrap) {
+  const picks = state.answers[q.id] || [];
+  for (const button of wrap.children) {
+    const place = picks.indexOf(button.dataset.id);
+    button.setAttribute('aria-pressed', String(place >= 0));
+    const mark = q.kind === 'order' ? place + 1 : '\u2713';
+    button.querySelector('.mark').textContent = place >= 0 ? mark : '';
+  }
+}
+
+function makeTextFields(q) {
+  const wrap = el('div', { className: 'list' });
+  for (const [id, label, hint] of q.fields) {
+    const box = el('textarea', { placeholder: hint, value: state.answers[id] || '', maxLength: 1500 });
+    box.oninput = () => { state.answers[id] = box.value; saveState(); };
+    wrap.append(el('label', {}, label, box));
+  }
+  return wrap;
+}
+
+// ---------- the roof lift ----------
+function makeRoofLift() {
+  const canvas = el('canvas', { width: 800, height: 800 });
+  const slider = el('input', { type: 'range', className: 'slider', min: 0, max: LIFT_FRAMES - 1, step: 1, value: 0 });
+  slider.setAttribute('aria-label', 'Lift the roof');
+  const frames = loadLiftFrames(() => drawLiftFrame(canvas, frames, Number(slider.value)));
+  slider.oninput = () => { slider.touched = true; drawLiftFrame(canvas, frames, Number(slider.value)); };
+  autoplayLift(slider, () => drawLiftFrame(canvas, frames, Number(slider.value)), frames);
+  return el('div', { className: 'stage lift' }, el('div', { className: 'fade' }, canvas), slider);
+}
+
+function loadLiftFrames(onFrame) {
+  return Array.from({ length: LIFT_FRAMES }, (_, i) => {
+    const img = new Image();
+    img.onload = onFrame;
+    img.src = `lift-${String(i).padStart(2, '0')}.jpg`;
+    return img;
+  });
+}
+
+// Shows the wanted frame, or the closest earlier one that has finished loading.
+function drawLiftFrame(canvas, frames, wanted) {
+  for (let i = wanted; i >= 0; i--) {
+    if (frames[i].complete && frames[i].naturalWidth) { canvas.getContext('2d').drawImage(frames[i], 0, 0, canvas.width, canvas.height); return; }
+  }
+}
+
+function autoplayLift(slider, draw, frames) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let started = 0;
+  const tick = now => {
+    if (slider.touched) return;
+    if (started && !slider.isConnected) return;
+    if (!frames.every(f => f.complete)) { requestAnimationFrame(tick); return; }
+    started = started || now;
+    const t = Math.min(1, (now - started) / LIFT_AUTOPLAY_MS);
+    const open = Math.min(1, t / 0.4, (1 - t) / 0.3);
+    slider.value = Math.round(open * (LIFT_FRAMES - 1));
+    draw();
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---------- the sofa ----------
+function clothBackground(color, pattern) {
+  if (pattern === 'Stripes') return `repeating-linear-gradient(100deg, ${color} 0 14px, #fff8 14px 22px), ${color}`;
+  if (pattern === 'Dots') return `radial-gradient(circle, #fffc 24%, transparent 26%) 0 0/20px 20px, ${color}`;
+  if (pattern === 'Gingham') return `repeating-linear-gradient(0deg, #fff8 0 9px, transparent 9px 18px), repeating-linear-gradient(90deg, #fff8 0 9px, transparent 9px 18px), ${color}`;
+  return color;
+}
+
+function makeSofaDemo() {
+  const look = state.answers.sofa || { color: '#d8738c', pattern: 'Plain' };
+  const cloth = el('div', { className: 'cloth' });
+  const sofa = el('div', { className: 'sofa' }, cloth, el('img', { className: 'shade', src: 'sofa.jpg', alt: 'A sofa you can recolor' }));
+  const dots = el('div', { className: 'row' }), chips = el('div', { className: 'row' });
+  const change = part => { state.answers.sofa = Object.assign(look, part); saveState(); paint(); };
+  const markSelected = (node, on) => { node.classList.toggle('sel', on); node.setAttribute('aria-pressed', String(on)); };
+  const paint = () => {
+    cloth.style.background = clothBackground(look.color, look.pattern);
+    for (const d of dots.querySelectorAll('.dot')) markSelected(d, d.dataset.color === look.color);
+    for (const c of chips.children) markSelected(c, c.textContent === look.pattern);
+    wheel.classList.toggle('sel', !(look.color in SOFA_COLORS));
+  };
+  for (const [color, name] of Object.entries(SOFA_COLORS)) {
+    const dot = el('button', { className: 'dot', type: 'button', onclick: () => change({ color }) });
+    dot.dataset.color = color; dot.style.background = color; dot.setAttribute('aria-label', name);
+    dots.append(dot);
+  }
+  const wheel = el('input', { type: 'color', className: 'wheel', value: '#7fb2d6' });
+  wheel.setAttribute('aria-label', 'Any color');
+  wheel.oninput = () => change({ color: wheel.value });
+  dots.append(wheel);
+  for (const name of ['Plain', 'Stripes', 'Dots', 'Gingham']) chips.append(el('button', { className: 'chip', type: 'button', textContent: name, onclick: () => change({ pattern: name }) }));
+  paint();
+  return el('div', { className: 'list' }, sofa, dots, chips);
+}
+
+// ---------- the person shuffler ----------
+function makePersonDemo() {
+  const photo = el('img', { alt: 'A dollhouse person', width: 640, height: 760 });
+  const bio = el('p', { className: 'bio' });
+  let last = '';
+  const shuffle = () => {
+    last = pickRandom(PEOPLE.filter(p => p !== last));
+    photo.src = `doll-${last}.jpg`;
+    bio.textContent = `This one ${pickRandom(JOBS)}, lives ${pickRandom(HOMES)}, and ${pickRandom(TWISTS)}.`;
+    photo.classList.remove('pop'); void photo.offsetWidth; photo.classList.add('pop');
+  };
+  shuffle();
+  const button = el('button', { className: 'chip', type: 'button', textContent: 'Shuffle', onclick: shuffle });
+  return el('div', { className: 'person stage' }, el('div', { className: 'fade' }, photo), el('div', { className: 'list' }, bio, button));
+}
+
+// ---------- finish ----------
+function answerLine(q) {
+  const labels = Object.fromEntries(q.options.map(o => [o[0], o[1]]));
+  const names = (state.answers[q.id] || []).map((id, i) => (q.kind === 'order' ? `${i + 1}. ` : '') + labels[id]);
+  return `${q.report || q.title}\n${names.join(', ') || '(skipped)'}`;
+}
+
+function sofaLine(look) { return `Sofa left as: ${SOFA_COLORS[look.color] || look.color}, ${look.pattern.toLowerCase()}`; }
+
+function answersAsText() {
+  const lines = ['DOLLHOUSE ANSWERS', ''];
+  for (const q of QUESTIONS) {
+    if (q.kind === 'text') for (const [id, label] of q.fields) lines.push(label, (state.answers[id] || '').trim() || '(skipped)', '');
+    else lines.push(answerLine(q), '');
+    if (q.demo === 'sofa' && state.answers.sofa) lines.push(sofaLine(state.answers.sofa), '');
+  }
+  lines.push(currentBuild());
+  return lines.join('\n').trim();
+}
+
+async function sendAnswers() {
+  if (!navigator.share) return copyAnswers();
+  try { await navigator.share({ text: answersAsText() }); toast('All set. You can close this.'); }
+  catch (err) { if (err.name !== 'AbortError') copyAnswers(); }
+}
+
+async function copyAnswers() {
+  try { await navigator.clipboard.writeText(answersAsText()); toast('Copied. Paste it into a text.'); }
+  catch (err) { toast('Press and hold the answers to copy them.'); }
+}
+
+function renderFinish(main) {
+  main.append(
+    el('h1', { className: 'q', textContent: 'That\'s the plan' }),
+    el('p', { textContent: 'Tap Send and text it over. Go back to change anything.' }),
+    el('div', { className: 'answers', textContent: answersAsText() }),
+    versionButton());
+  byId('nav').append(navButton('Send my answers', sendAnswers), navButton('Copy', copyAnswers, true));
+}
+
+// ---------- version badge ----------
+function currentBuild() { return document.querySelector('meta[name=build]').content; }
+
+async function newestBuild() {
+  const page = await fetch(location.pathname, { cache: 'no-store' });
+  if (!page.ok) throw new Error('no page');
+  const match = (await page.text()).match(/name="build" content="([^"]+)"/);
+  return match ? match[1] : currentBuild();
+}
+
+async function checkForUpdate() {
+  try {
+    const newest = await newestBuild();
+    if (newest === currentBuild()) return toast('You have the newest version');
+    if (!saveState()) return toast('There is a newer version. Send your answers first, then reopen.');
+    location.replace('?v=' + encodeURIComponent(newest));
+  } catch (err) { toast('Could not check. Try again when you are online.'); }
+}
+
+function versionButton() {
+  return el('button', { className: 'ver', type: 'button', textContent: currentBuild(), onclick: checkForUpdate });
+}
+
+// Loads a newer upload once per visit, so a cached copy never hides a fix.
+async function refreshIfStale() {
+  if (state.step >= 0) return;           // never reload in the middle of a question
+  try {
+    const newest = await newestBuild();
+    if (state.step >= 0 || newest === currentBuild() || sessionStorage.getItem('dollhouse_q_reloaded') === newest) return;
+    sessionStorage.setItem('dollhouse_q_reloaded', newest);
+    location.replace('?v=' + encodeURIComponent(newest));
+  } catch (err) { /* offline or storage blocked: keep going with this copy */ }
+}
+
+byId('back').onclick = goBack;
+window.addEventListener('popstate', followHistory);
+history.scrollRestoration = 'manual';     // every question opens at the top
+if (!(history.state && history.state.inApp)) history.replaceState({ step: state.step }, '');
+render();
+refreshIfStale();
+</script>
+</body>
+</html>
