@@ -2,10 +2,1476 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="build" content="v0.2 · Dec 26 2026">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url=questions.html">
+<meta name="theme-color" content="#b1ccd7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dollhouse">
+<meta name="description" content="Move somebody in, decorate, grow food and watch them live there.">
 <title>Dollhouse</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url(fredoka.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:200 1000;font-display:swap;src:url(nunito.woff2) format('woff2')}
+:root{--sky:#b1ccd7;--ink:#1f3040;--soft:#3b5061;--berry:#b23457;--berry-dark:#8c2342;--line:#8fb0be;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--sky);position:fixed;inset:0}
+body{color:var(--ink);font:700 16px/1.35 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(22px,6vw,28px)}
+h2{font-size:18px}
+p{margin:0}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--safe-t)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.top button{pointer-events:auto}
+.round{width:48px;height:48px;border:0;border-radius:15px;background:#fff;display:grid;place-items:center;flex:none}
+.round:active,.tool:active,.chip:active{transform:scale(.94)}
+.round:disabled{opacity:.45}
+svg.i{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.status{flex:1;min-width:0;text-align:center;min-height:48px;display:grid;place-items:center}
+.status span{background:#ffffffd9;border-radius:13px;padding:7px 12px;font-size:14.5px;line-height:1.25;max-width:100%}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:0 calc(12px + env(safe-area-inset-right)) calc(12px + var(--safe-b)) calc(12px + env(safe-area-inset-left));pointer-events:none}
+.dock>*{pointer-events:auto;max-width:620px;margin-left:auto;margin-right:auto}
+.bar{display:flex;gap:8px}
+.tool{flex:1;min-width:0;min-height:62px;border:0;border-radius:17px;background:#fff;padding:7px 3px 6px;display:grid;justify-items:center;align-content:center;gap:1px;font:600 14px/1.1 Fredoka,sans-serif}
+.tool.main{background:var(--berry);color:#fff;box-shadow:0 4px 0 var(--berry-dark)}
+.tool.glow{animation:glow 1.3s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 7px #b2345755}}
+.hint{background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:10px;width:fit-content;max-width:100%;text-align:center}
+.sheet{background:#fff;border-radius:22px;padding:12px 14px 14px;max-height:min(46vh,400px);display:flex;flex-direction:column;gap:10px;animation:rise .22s ease-out}
+.sheet.tall{max-height:min(78vh,680px)}
+@keyframes rise{from{transform:translateY(40px)}}
+.head{display:flex;align-items:center;gap:8px}
+.head h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.close{min-height:44px;border:0;border-radius:13px;background:var(--ink);color:#fff;padding:0 18px;font:600 16px/1 Fredoka,sans-serif}
+.scroll{margin:0 -5px;padding:4px 5px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;gap:12px;align-content:start}
+.strip{display:flex;gap:7px;overflow-x:auto;flex:none;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.chip{min-height:44px;border:0;border-radius:13px;background:#dfeaef;padding:6px 14px;white-space:nowrap;flex:none}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wrap .chip{white-space:normal}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.item{border:0;border-radius:15px;background:#dfeaef;padding:4px 4px 8px;display:grid;justify-items:center;align-content:start;font-size:13px;line-height:1.15;text-align:center;min-height:112px}
+.item canvas{width:76px;height:76px}
+.dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #8fa5b0;padding:0;flex:none}
+.dot[aria-pressed=true]{box-shadow:0 0 0 3.5px var(--ink)}
+.wheel{width:92px;height:44px;border:0;border-radius:13px;background:conic-gradient(from 90deg,#e55,#ed5,#5c5,#5cd,#66e,#d5c,#e55);position:relative;overflow:hidden;display:grid;place-items:center;flex:none}
+.wheel input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0;cursor:pointer}
+.wheel span{background:#fff;border-radius:8px;padding:2px 8px;font-size:13px;pointer-events:none}
+.group{display:grid;gap:7px}
+.big{min-height:52px;border:0;border-radius:15px;background:#dfeaef;padding:10px 14px;text-align:left;width:100%;display:grid;gap:1px;align-content:center}
+.big small{font-weight:600;color:var(--soft);font-size:14px}
+.big.go{background:var(--berry);color:#fff;text-align:center;font:600 18px/1.2 Fredoka,sans-serif;align-content:center}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1;min-width:0}
+textarea,.name{width:100%;border:2.5px solid var(--line);border-radius:13px;padding:10px 12px;font-size:17px;font-weight:600;background:#fff;-webkit-user-select:text;user-select:text}
+textarea{min-height:78px;resize:none}
+label{display:grid;gap:5px}
+.guide{font-weight:600;display:grid;gap:9px}
+.toast{position:absolute;left:50%;top:calc(76px + var(--safe-t));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:13px;padding:10px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.show{opacity:1}
+.photo{position:absolute;inset:0;background:var(--ink);display:flex;flex-direction:column;gap:12px;padding:calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));z-index:8}
+.photo img{flex:1;min-height:0;object-fit:contain;border-radius:14px}
+.loading{position:absolute;inset:0;background:var(--sky);display:grid;place-items:center;align-content:center;gap:14px;z-index:10;text-align:center;padding:24px}
+.loading img{width:112px;height:112px;border-radius:26px}
+.ver{border:0;background:transparent;color:var(--soft);font-size:14px;min-height:44px;font-weight:700}
+@media (max-height:480px){.sheet{max-height:62vh}.sheet.tall{max-height:86vh}.tool{min-height:52px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body style="background:#b1ccd7"><h1><a href="questions.html">Open Dollhouse</a></h1></body>
+<body>
+<canvas id="view" aria-label="Your dollhouse"></canvas>
+<div class="top">
+  <button class="round" id="menuButton" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="status"><span id="status" hidden></span></div>
+  <button class="round" id="undoButton" aria-label="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-2"/></svg></button>
+  <button class="round" id="photoButton" aria-label="Take a picture"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13.2" r="3.2"/></svg></button>
+</div>
+<div class="dock" id="dock"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="photo" id="photo" hidden></div>
+<div class="loading" id="loading"><img src="icon-192.png" alt=""><h1>Dollhouse</h1><p id="loadingText">Carrying in the furniture</p></div>
+<input type="file" id="filePicker" accept=".json,application/json" hidden>
+
+<script type="module">
+import * as THREE from './three-kit.js';
+import * as World from './world.js';
+import { Life, DOOR_SPOT, floorHeight } from './life.js';
+import { PhotoRenderer } from './photo.js';
+import { CATEGORIES, CATALOG, CROPS, STARTER, PERSON, COLORS, isYardItem } from './catalog.js';
+
+// ==================== SETTINGS ====================
+const SAVE_KEY = 'dollhouse_game_v1';
+const SKY = '#b1ccd7';
+const GRID = 0.25;                       // furniture snaps to this
+const TAP_SLOP = 9, TAP_MS = 450;        // finger movement and time that still count as a tap
+const MAX_ITEMS = 160, MAX_HOUSES = 12, UNDO_STEPS = 40;
+const ROOF_SECONDS = 0.95, WALL_SECONDS = 0.28;
+const PHOTO_FRAMES = 40;
+const GROWING_STAGES = 3;                // sprout, small, big; after that it is ready
+const FEEDBACK_NUDGE_MINUTES = 8;
+const INSIDE = { x0: -6.45, x1: 6.45, z0: -5.45, z1: 3.45 }, OUTSIDE_OF = { x0: -7.1, x1: 7.1, z0: -6.1, z1: 4.1 };
+// Inside wall faces: which way they run, where they are, and how a hung item turns.
+const WALLS = {
+  back: { along: 'x', at: -5.46, turn: 0, lo: -6.4, hi: 6.4, nx: 0, nz: 1 }, front: { along: 'x', at: 3.46, turn: 180, lo: -6.4, hi: 6.4, nx: 0, nz: -1 },
+  left: { along: 'z', at: -6.46, turn: 90, lo: -5.4, hi: 3.4, nx: 1, nz: 0 }, right: { along: 'z', at: 6.46, turn: 270, lo: -5.4, hi: 3.4, nx: -1, nz: 0 },
+};
+const HOUSE_STYLES = { stone: 'Stone cottage', farmhouse: 'White farmhouse', tudor: 'Storybook Tudor' };
+const QUALITY = [{ ratio: 2, skies: 3 }, { ratio: 1.6, skies: 3 }, { ratio: 1.5, skies: 1 }, { ratio: 1.1, skies: 1 }, { ratio: 0.8, skies: 0 }];
+
+// ==================== SMALL HELPERS ====================
+const byId = id => document.getElementById(id);
+const clamp = THREE.MathUtils.clamp, toRad = THREE.MathUtils.degToRad;
+const snap = v => Math.round(v / GRID) * GRID;
+const copyOf = value => JSON.parse(JSON.stringify(value));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+// Adds pieces to a panel and skips the ones that do not apply right now.
+function fill(body, ...parts) { body.append(...parts.filter(Boolean)); }
+function button(className, label, onTap) { return el('button', { type: 'button', className, textContent: label, onclick: onTap }); }
+
+function toast(message) {
+  const box = byId('toast');
+  box.textContent = message; box.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => box.classList.remove('show'), 2600);
+}
+
+function icon(path) { const s = el('span'); s.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; return s.firstChild; }
+const ICONS = {
+  roof: '<path d="M3 12l9-8 9 8M6 20h12v-7"/><path d="M6 13v7"/>', add: '<path d="M5 12V8a2 2 0 012-2h10a2 2 0 012 2v4M3 12h3v3h12v-3h3v6H3zM6 18v2M18 18v2"/>',
+  house: '<path d="M14 4l6 6-9 9H5v-6zM12 6l6 6"/>', person: '<circle cx="12" cy="8" r="4"/><path d="M5 21c0-5 3-7 7-7s7 2 7 7"/>',
+  turn: '<path d="M19 12a7 7 0 11-2.5-5.4M19 4v4h-4"/>', color: '<path d="M12 3c4 5 6 7.500 6 11a6 6 0 01-12 0c0-3.500 2-6 6-11z"/>', copy: '<path d="M8 8h11v11H8zM5 15V5h10"/>',
+  away: '<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>', done: '<path d="M5 13l5 5L20 7"/>', plant: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.500-5 7-5 0 3-3 5-7 5z"/>',
+};
+function tool(name, label, onTap, main) {
+  const b = el('button', { type: 'button', className: main ? 'tool main' : 'tool', onclick: onTap }, icon(ICONS[name]), el('span', { textContent: label }));
+  return b;
+}
+
+// ==================== SAVING ====================
+let store = loadStore(), house = store.houses.find(h => h.id === store.current) || store.houses[0];
+let canSave = true;
+const undoStack = [];
+
+function makeHouse(name, style, furnished) {
+  const layout = furnished ? STARTER : STARTER.filter(isYardItem);
+  return { id: newId(), name, look: { style }, season: 'summer', items: layout.map(itemFromStarter), person: copyOf(PERSON) };
+}
+
+function itemFromStarter([k, x, z, r, extra = {}]) {
+  const item = { id: newId(), k, x, z, r };
+  if (extra.w) { item.w = extra.w; item.y = extra.y; }
+  if (extra.t) item.t = { ...extra.t };
+  if (extra.crop) { item.crop = extra.crop; item.planted = Date.now() - extra.age * 60000; }
+  return item;
+}
+
+function freshStore() {
+  const first = makeHouse('Fern\'s cottage', 'stone', true);
+  return { version: 1, current: first.id, houses: [first], basket: {}, seen: {}, minutes: 0, notes: {} };
+}
+
+// Keeps only what this version understands, so a damaged or newer save cannot stop the game opening.
+function cleanStore(raw) {
+  if (!raw || !Array.isArray(raw.houses)) return null;
+  const houses = raw.houses.map(cleanHouse).filter(Boolean).slice(0, MAX_HOUSES);
+  if (!houses.length) return null;
+  return { version: 1, current: String(raw.current), houses, basket: raw.basket || {}, seen: raw.seen || {}, minutes: Number(raw.minutes) || 0, notes: raw.notes || {} };
+}
+
+function cleanHouse(h) {
+  if (!h || !Array.isArray(h.items)) return null;
+  const items = h.items.filter(i => i && CATALOG.has(i.k) && Number.isFinite(i.x) && Number.isFinite(i.z)).slice(0, MAX_ITEMS)
+    .map(i => ({ ...i, id: i.id || newId(), r: Number(i.r) || 0, y: Number.isFinite(i.y) ? i.y : undefined, w: WALLS[i.w] ? i.w : undefined, crop: CROPS[i.crop] ? i.crop : undefined }))
+    .filter(i => CATALOG.get(i.k).kind !== 'wall' || (i.w && i.y !== undefined));
+  const person = { ...copyOf(PERSON), ...h.person, hair: { ...PERSON.hair, ...(h.person || {}).hair } };
+  person.outfit = { ...copyOf(PERSON.outfit), ...(h.person || {}).outfit };
+  const look = { ...h.look, style: HOUSE_STYLES[(h.look || {}).style] ? h.look.style : 'stone' };
+  return { id: h.id || newId(), name: String(h.name || 'My house').slice(0, 40), look, season: h.season === 'winter' ? 'winter' : 'summer', items, person };
+}
+
+function loadStore() {
+  try { const saved = cleanStore(JSON.parse(localStorage.getItem(SAVE_KEY))); if (saved) return saved; }
+  catch (err) { /* nothing saved yet, or this browser blocks saving */ }
+  return freshStore();
+}
+
+function saveNow() {
+  clearTimeout(saveSoon.timer);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(store)); canSave = true; }
+  catch (err) { if (canSave) toast('This phone is not letting the game save. Use Save a copy in the menu.'); canSave = false; }
+}
+function saveSoon() { clearTimeout(saveSoon.timer); saveSoon.timer = setTimeout(saveNow, 400); }
+
+// Call right before any change she might want to take back.
+function rememberForUndo() {
+  if (wheel.open && wheel.undoSaved) return;
+  wheel.undoSaved = wheel.open;
+  undoStack.push(JSON.stringify(house));
+  if (undoStack.length > UNDO_STEPS) undoStack.shift();
+  byId('undoButton').disabled = false;
+}
+
+function undo() {
+  const last = undoStack.pop();
+  if (!last) return;
+  byId('undoButton').disabled = undoStack.length === 0;
+  const same = sameShell(last), back = JSON.parse(last);
+  keepNamesAndHarvest(back);
+  Object.assign(house, back);
+  selectItem(null);
+  if (same) rebuildItems(); else rebuildEverything();
+  rebuildPerson();
+  saveSoon(); refreshSheet();
+}
+function sameShell(lastText) { const last = JSON.parse(lastText); return undo.shell === JSON.stringify([last.look, last.season]); }
+
+// Undo is for building. It leaves names alone and does not make picked food ripe again.
+function keepNamesAndHarvest(back) {
+  back.name = house.name; back.person.name = house.person.name;
+  for (const item of back.items) {
+    const now = house.items.find(i => i.id === item.id);
+    if (now && now.crop && now.crop === item.crop) item.planted = Math.max(item.planted, now.planted);
+  }
+}
+
+// ==================== THE 3D VIEW ====================
+const canvas = byId('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setClearColor(SKY, 1);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(24, 1, 8, 420);
+const controls = new THREE.OrbitControls(camera, canvas);
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, rotateSpeed: 0.75, zoomSpeed: 0.9, minDistance: 22, maxDistance: 170, minPolarAngle: 0.18, maxPolarAngle: 1.45, screenSpacePanning: false });
+
+const lights = makeLights();
+let quality = 0, shadowsDirty = { sun: true, sky: true };
+
+function makeLights() {
+  const sun = shadowLight('#fff0d8', 3.1, [-0.52, 0.72, 0.46], 2048);
+  const skies = [[0.8, 0.75, 0.55], [-0.35, 0.9, -0.75], [0.15, 0.62, 0.95]].map((dir, i) => shadowLight(['#dbe8ff', '#cfe1ff', '#ffeedd'][i], 0.72, dir, 1024));
+  const fill = new THREE.HemisphereLight('#ffffff', '#e9cfae', 1.0);
+  scene.add(fill);
+  return { sun, skies, fill };
+}
+
+function shadowLight(color, intensity, dir, size) {
+  const light = new THREE.DirectionalLight(color, intensity), reach = 21;
+  light.position.set(...dir).normalize().multiplyScalar(42);
+  light.castShadow = true;
+  light.shadow.mapSize.set(size, size);
+  Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 84 });
+  light.shadow.bias = -0.0005; light.shadow.normalBias = 0.05; light.shadow.radius = size > 1500 ? 2.2 : 4;
+  light.shadow.autoUpdate = false;
+  scene.add(light, light.target);
+  return light;
+}
+
+// Shadows are only redrawn when something in the room changed. That is what keeps the phone fast.
+function shadowsChanged(everything = true) { shadowsDirty.sun = true; if (everything) shadowsDirty.sky = true; }
+function refreshShadows() {
+  lights.sun.shadow.needsUpdate = shadowsDirty.sun;
+  for (const light of lights.skies) if (light.visible) light.shadow.needsUpdate = shadowsDirty.sky;
+  shadowsDirty = { sun: false, sky: false };
+}
+
+function setQuality(level) {
+  quality = clamp(level, 0, QUALITY.length - 1);
+  const q = QUALITY[quality];
+  lights.skies.forEach((light, i) => { light.visible = i < q.skies; light.intensity = q.skies === 3 ? 0.72 : 0.9; });
+  lights.fill.intensity = q.skies === 3 ? 1.0 : q.skies === 1 ? 1.3 : 2.0;
+  resizeView(); shadowsChanged();
+}
+
+function resizeView() {
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY[quality].ratio));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  frameForSheet();
+}
+
+// Slides the picture up so the house stays in the open part of the screen above a panel.
+function frameForSheet() {
+  const covered = sheet ? byId('dock').offsetHeight : 0;
+  camera.setViewOffset(innerWidth, innerHeight, 0, covered / 2, innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+}
+
+function homeView() {
+  const wide = clamp(innerWidth / innerHeight, 0.42, 2), distance = clamp(27 / (2 * Math.tan(toRad(12)) * wide), 62, 150);
+  controls.target.set(0.4, 1.2, 0.2);
+  camera.position.set(0.62, 0.62, 0.86).normalize().multiplyScalar(distance).add(controls.target);
+  controls.update();
+}
+
+// ==================== HOUSE, YARD, SEASON ====================
+let shell = null, yard = null, snow = null, wallHoles = {};
+const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.ShadowMaterial({ opacity: 0.2 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -1.97; ground.receiveShadow = true;
+scene.add(ground);
+
+function rebuildShell() {
+  if (shell) { scene.remove(shell.group); World.disposeGroup(shell.group); }
+  shell = World.buildHouse(house.look, house.season);
+  if (house.season === 'summer' && house.look.style !== 'farmhouse') shell.walls.find(w => w.name === 'front').full.add(World.buildRose());
+  shell.cutters = [...shell.walls.map(w => ({ full: w.full, low: w.low, isLow: () => wallIsLow(w), amount: 0 })),
+    ...shell.corners.map(c => ({ full: c.full, low: c.low, isLow: () => c.walls.some(name => wallIsLow(shell.walls.find(w => w.name === name))), amount: 0 }))];
+  scene.add(shell.group);
+  wallHoles = World.wallHoles();
+  placeRoof(); updateCutaway(1); shadowsChanged();
+  undo.shell = JSON.stringify([house.look, house.season]);
+}
+
+function rebuildYard() {
+  if (yard) { scene.remove(yard); World.disposeGroup(yard); }
+  yard = World.buildYard(house.season);
+  scene.add(yard);
+  if (snow) { scene.remove(snow); World.disposeGroup(snow); snow = null; }
+  if (house.season === 'winter') { snow = World.buildSnowfall(420); scene.add(snow); }
+  shadowsChanged();
+}
+
+// ---------- lifting the roof ----------
+const roof = { open: false, amount: 0 };
+
+function toggleRoof(open = !roof.open) {
+  if (roof.open === open) return;
+  roof.open = open;
+  if (!open && selected && isIndoors(selected)) selectItem(null);
+  markSeen('roof');
+  if (!sheet && !selected) showHomeBar();
+}
+
+function placeRoof() {
+  shell.roof.position.y = 20 * roof.amount * roof.amount;
+  shell.roof.rotation.z = -0.05 * Math.sin(roof.amount * Math.PI);
+  shell.roof.visible = roof.amount < 1;
+}
+
+function moveRoof(dt) {
+  const goal = roof.open ? 1 : 0;
+  if (roof.amount === goal) return false;
+  roof.amount = clamp(roof.amount + Math.sign(goal - roof.amount) * dt / ROOF_SECONDS, 0, 1);
+  placeRoof(); shadowsChanged(roof.amount === goal);
+  return true;
+}
+
+// With the roof off, any wall between her and the room drops low, like a dollhouse with its front open.
+function wallIsLow(wall) {
+  if (roof.amount < 0.45) return false;
+  const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, size = Math.hypot(dx, dz) || 1;
+  return (wall.facing.x * dx + wall.facing.z * dz) / size > 0.12;
+}
+
+function updateCutaway(dt) {
+  let moving = false;
+  for (const c of shell.cutters) {
+    const goal = c.isLow() ? 1 : 0;
+    if (c.amount === goal && c.full.visible === !goal) continue;
+    c.amount = clamp(c.amount + (goal ? 1 : -1) * dt / WALL_SECONDS, 0, 1);
+    c.full.visible = c.amount < 1; c.low.visible = c.amount === 1;
+    c.full.scale.y = 1 - 0.88 * c.amount;
+    moving = true; shadowsChanged(c.amount === goal);
+  }
+  return moving;
+}
+
+function swingDoor(dt) {
+  if (!shell.hinge || !life) return;
+  const near = Math.hypot(life.pos.x - DOOR_SPOT.x, life.pos.z - DOOR_SPOT.z) < 1.9;
+  const goal = near ? 1.5 : 0;
+  shell.hinge.rotation.y += (goal - shell.hinge.rotation.y) * Math.min(1, dt * 7);
+}
+
+// ==================== FURNITURE ====================
+const pieces = new Map();                 // item id -> { item, info, object }
+const itemLayer = new THREE.Group();
+scene.add(itemLayer);
+
+const minutesGrown = item => (Date.now() - item.planted) / 60000;
+function cropStage(item) {
+  if (!item.crop) return -1;
+  return Math.min(GROWING_STAGES, Math.floor(minutesGrown(item) / CROPS[item.crop].minutes * GROWING_STAGES));
+}
+
+function buildObject(item, info) {
+  if (info.kind === 'veg') return World.buildVegBed(info.width, item.crop, cropStage(item));
+  if (item.k === 'vase') return World.buildVase();
+  if (item.k === 'cat') return World.bake(World.buildCat());
+  const mesh = World.makeModel(item.k, item.t);
+  if (house.season === 'winter') World.snowOnTree(mesh, item.k);
+  return mesh;
+}
+
+// Sizes before turning. Built-in things use a fixed size; models know their own.
+const MADE_SIZES = { vase: [0.2, 0.75, 0.2], cat: [0.4, 1.2, 0.4] };
+function sizeOf(info) {
+  if (info.kind === 'veg') return { min: [-info.width / 2 - 0.05, 0, -0.93], max: [info.width / 2 + 0.05, 0.6, 0.93] };
+  if (MADE_SIZES[info.key]) { const [x, y, z] = MADE_SIZES[info.key]; return { min: [-x, 0, -z], max: [x, y, z] }; }
+  const m = World.modelInfo(info.key), s = info.scale;
+  return { min: m.min.map(v => v * s), max: m.max.map(v => v * s) };
+}
+
+function footprint(item, info = CATALOG.get(item.k), x = item.x, z = item.z, useTrunk = false) {
+  if (useTrunk && info.foot) return { x0: x - info.foot, x1: x + info.foot, z0: z - info.foot, z1: z + info.foot };
+  const { min, max } = sizeOf(info), a = toRad(item.r), cos = Math.cos(a), sin = Math.sin(a);
+  const xs = [], zs = [];
+  for (const px of [min[0], max[0]]) for (const pz of [min[2], max[2]]) { xs.push(px * cos + pz * sin); zs.push(-px * sin + pz * cos); }
+  return { x0: x + Math.min(...xs), x1: x + Math.max(...xs), z0: z + Math.min(...zs), z1: z + Math.max(...zs) };
+}
+
+const overlaps = (a, b, slack) => a.x0 < b.x1 - slack && a.x1 > b.x0 + slack && a.z0 < b.z1 - slack && a.z1 > b.z0 + slack;
+const insideOf = (f, room) => f.x0 >= room.x0 && f.x1 <= room.x1 && f.z0 >= room.z0 && f.z1 <= room.z1;
+const isSolid = info => info.kind === 'floor' || info.kind === 'veg';
+const isLittle = info => info.kind === 'small' || info.kind === 'made';
+const isIndoors = item => Boolean(item.w) || (Math.abs(item.x) < 7 && item.z > -6 && item.z < 4);
+
+// The table, counter or cabinet under a little thing, if there is one.
+function surfaceUnder(item, x, z) {
+  let best = null;
+  for (const p of pieces.values()) {
+    if (!p.info.top || p.item === item) continue;
+    const f = footprint(p.item, p.info), top = floorHeight(p.item.x, p.item.z) + p.info.top * p.info.scale;
+    if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && (!best || top > best.top)) best = { piece: p, top };
+  }
+  return best;
+}
+
+function canStand(item, x, z) {
+  const info = CATALOG.get(item.k), f = footprint(item, info, x, z, true), yardEdge = World.YARD_EDGE;
+  const indoors = insideOf(f, INSIDE), outdoors = insideOf(f, yardEdge) && !overlaps(f, OUTSIDE_OF, 0);
+  if (!indoors && !outdoors) return false;
+  if (!isSolid(info)) return true;
+  for (const p of pieces.values()) if (p.item !== item && isSolid(p.info) && overlaps(f, footprint(p.item, p.info, p.item.x, p.item.z, true), 0.1)) return false;
+  return true;
+}
+
+function canHang(item, wallName, along, y) {
+  const info = CATALOG.get(item.k), wall = WALLS[wallName], { min, max } = sizeOf(info), half = Math.max(-min[0], max[0]);
+  const a = { lo: along - half, hi: along + half, bottom: y + min[1], top: y + max[1] };
+  if (a.lo < wall.lo || a.hi > wall.hi || a.bottom < 0.2 || a.top > 4.42) return false;
+  const hits = b => a.lo < b.hi - 0.06 && a.hi > b.lo + 0.06 && a.bottom < b.top - 0.06 && a.top > b.bottom + 0.06;
+  if (wallHoles[wallName].some(hits)) return false;
+  for (const p of pieces.values()) {
+    if (p.item === item || p.item.w !== wallName) continue;
+    const s = sizeOf(p.info), h = Math.max(-s.min[0], s.max[0]), c = wall.along === 'x' ? p.item.x : p.item.z;
+    if (hits({ lo: c - h, hi: c + h, bottom: p.item.y + s.min[1], top: p.item.y + s.max[1] })) return false;
+  }
+  return true;
+}
+
+function placeObject(piece) {
+  const { item, info, object } = piece;
+  if (item.w) {
+    const wall = WALLS[item.w];
+    object.position.set(wall.along === 'x' ? item.x : wall.at, item.y, wall.along === 'z' ? item.z : wall.at);
+    object.rotation.y = toRad(wall.turn);
+  } else {
+    const surface = isLittle(info) ? surfaceUnder(item, item.x, item.z) : null;
+    const lift = info.kind === 'made' || info.kind === 'veg' ? 0 : -Math.min(0, World.modelInfo(info.key).min[1]) * info.scale;
+    const rugLayer = info.kind === 'rug' ? 0.004 * (house.items.indexOf(item) % 12) : 0;
+    object.position.set(item.x, (surface ? surface.top : floorHeight(item.x, item.z)) + (info.foot ? 0 : lift) + rugLayer, item.z);
+    object.rotation.y = toRad(item.r);
+  }
+  object.scale.setScalar(info.scale);
+}
+
+function addPiece(item) {
+  const info = CATALOG.get(item.k), object = buildObject(item, info), piece = { item, info, object };
+  piece.stage = info.kind === 'veg' ? cropStage(item) : 0;
+  object.traverse(o => { o.userData.itemId = item.id; });
+  pieces.set(item.id, piece);
+  itemLayer.add(object);
+  placeObject(piece);
+  return piece;
+}
+
+function removePiece(id) {
+  const piece = pieces.get(id);
+  if (!piece) return;
+  itemLayer.remove(piece.object); disposeObject(piece); pieces.delete(id);
+}
+function disposeObject(piece) { if (piece.info.kind === 'veg' || piece.info.kind === 'made') World.disposeGroup(piece.object); else World.disposeModel(piece.object); }
+
+function rebuildItems() {
+  for (const id of [...pieces.keys()]) removePiece(id);
+  for (const item of house.items) addPiece(item);
+  settleLittleThings(); shadowsChanged();
+  if (life) life.refreshMap();
+}
+function settleLittleThings() { for (const p of pieces.values()) if (isLittle(p.info)) placeObject(p); }
+
+function rebuildPiece(piece) {
+  itemLayer.remove(piece.object); disposeObject(piece);
+  pieces.delete(piece.item.id);
+  const fresh = addPiece(piece.item);
+  shadowsChanged();
+  return fresh;
+}
+
+// ---------- growing ----------
+function growPlants() {
+  for (const p of [...pieces.values()]) {
+    if (p.info.kind !== 'veg' || cropStage(p.item) === p.stage) continue;
+    const fresh = rebuildPiece(p);
+    bounce(fresh.object, 0.14);
+    if (selected === p.item && !sheet) showItemBar();
+  }
+}
+
+function pickCrop(piece) {
+  const { item, info } = piece, crop = CROPS[item.crop], count = Math.round(info.width * 2);
+  store.basket[item.crop] = (store.basket[item.crop] || 0) + count;
+  item.planted = Date.now();
+  bounce(rebuildPiece(piece).object, 0.2);
+  toast(`Picked ${count} ${crop.one}. You have ${store.basket[item.crop]}, and more are growing.`);
+  markSeen('pick'); saveSoon();
+  if (selected === item && !sheet) showItemBar(); else if (!selected && !sheet) showHomeBar();
+}
+
+function plantCrop(item, crop) {
+  rememberForUndo();
+  item.crop = crop; item.planted = Date.now();
+  bounce(rebuildPiece(pieces.get(item.id)).object, 0.2);
+  saveSoon();
+}
+
+// ==================== PICKING THINGS UP ====================
+let selected = null, drag = null, press = null;
+const marker = makeMarker(), ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hitPoint = new THREE.Vector3();
+
+function makeMarker() {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#b23457', transparent: true, opacity: 0.38, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2;
+  scene.add(m);
+  return m;
+}
+
+function showMarker() {
+  marker.visible = Boolean(selected);
+  if (!selected) return;
+  const piece = pieces.get(selected.id), info = piece.info;
+  if (selected.w) {
+    const { min, max } = sizeOf(info), wall = WALLS[selected.w];
+    marker.rotation.set(0, toRad(wall.turn), 0);
+    marker.position.copy(piece.object.position).add(new THREE.Vector3(wall.nx * 0.02, (min[1] + max[1]) / 2, wall.nz * 0.02));
+    marker.scale.set(max[0] - min[0] + 0.3, max[1] - min[1] + 0.3, 1);
+    return;
+  }
+  const f = footprint(selected, info), low = isLittle(info) ? piece.object.position.y + Math.min(0, sizeOf(info).min[1]) : floorHeight(selected.x, selected.z);
+  marker.rotation.set(-Math.PI / 2, 0, 0);
+  marker.position.set((f.x0 + f.x1) / 2, low + 0.07, (f.z0 + f.z1) / 2);
+  marker.scale.set(f.x1 - f.x0 + 0.35, f.z1 - f.z0 + 0.35, 1);
+}
+
+function selectItem(item) {
+  selected = item;
+  showMarker();
+  if (item) { bounce(pieces.get(item.id).object, 0.1); markSeen('select'); closeSheet(true); showItemBar(); }
+  else {
+    if (sheet && (sheet.name === 'color' || sheet.name === 'plant')) closeSheet(true);
+    if (!sheet) showHomeBar();
+  }
+}
+
+function aim(event) {
+  pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(pointer, camera);
+}
+
+const canReach = piece => roof.open || !isIndoors(piece.item);
+
+function pieceAt(event) {
+  aim(event);
+  const visible = [...pieces.values()].filter(canReach).map(p => p.object);
+  const hit = ray.intersectObjects(visible, true)[0];
+  if (hit) return pieces.get(hit.object.userData.itemId) || pieces.get(hit.object.parent.userData.itemId);
+  return littlePieceNear(event);
+}
+
+// Fingers are bigger than teacups: take the closest little thing within reach.
+function littlePieceNear(event) {
+  let best = null, bestGap = 26;
+  for (const p of pieces.values()) {
+    if (!isLittle(p.info) || !canReach(p)) continue;
+    const at = p.object.position.clone().project(camera);
+    const gap = Math.hypot((at.x + 1) / 2 * innerWidth - event.clientX, (1 - at.y) / 2 * innerHeight - event.clientY);
+    if (gap < bestGap) { bestGap = gap; best = p; }
+  }
+  return best;
+}
+
+function personAt(event) {
+  aim(event);
+  if (life.indoors && !roof.open) return false;
+  return ray.intersectObject(life.doll.root, true).length > 0;
+}
+
+function startPress(event) {
+  if (takingPhoto) return;
+  if (press && event.isPrimary) { endDrag(); press = null; }   // the phone lost track of the last touch
+  if (press) { if (drag) { endDrag(); controls.enabled = false; } press.many = true; return; }   // a second finger means zoom, not tap
+  press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now(), moved: false };
+  if (selected) {
+    const piece = pieceAt(event);
+    if (piece && piece.item === selected) startDrag(event, piece);
+  }
+}
+
+function startDrag(event, piece) {
+  controls.enabled = false;
+  const { item } = piece;
+  drag = { piece, started: false, before: JSON.stringify(house), offX: 0, offZ: 0, fits: true, from: { x: item.x, z: item.z }, riders: ridersOn(piece), height: piece.object.position.y };
+  if (!item.w && pointOnLevel(drag.height)) { drag.offX = item.x - hitPoint.x; drag.offZ = item.z - hitPoint.z; }
+}
+
+// Things standing on a table travel with it.
+function ridersOn(piece) {
+  if (!piece.info.top) return [];
+  return [...pieces.values()].filter(p => isLittle(p.info) && (surfaceUnder(p.item, p.item.x, p.item.z) || {}).piece === piece)
+    .map(p => ({ piece: p, dx: p.item.x - piece.item.x, dz: p.item.z - piece.item.z }));
+}
+
+function pointOnLevel(y) { return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hitPoint); }
+
+function movePress(event) {
+  if (!press || event.pointerId !== press.id) return;
+  if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP) press.moved = true;
+  if (!drag || !press.moved) return;
+  aim(event);
+  const { item } = drag.piece, was = `${item.x},${item.z},${item.y},${item.w}`;
+  if (item.w) dragOnWall(item); else dragOnFloor(item);
+  if (was === `${item.x},${item.z},${item.y},${item.w}`) return;
+  drag.started = true;
+  carryRiders(); placeObject(drag.piece); showMarker(); shadowsChanged(false);
+  if (!item.w) drag.piece.object.position.y += 0.18;
+  marker.material.color.set(drag.fits ? '#2f8f7a' : '#e0322a');
+}
+
+// Furniture floats with her finger. The mark under it turns red where it will not fit.
+function dragOnFloor(item) {
+  if (!pointOnLevel(drag.height)) return;
+  const fine = isLittle(CATALOG.get(item.k)) ? GRID / 2 : GRID, edge = World.YARD_EDGE;
+  item.x = clamp(Math.round((hitPoint.x + drag.offX) / fine) * fine, edge.x0, edge.x1);
+  item.z = clamp(Math.round((hitPoint.z + drag.offZ) / fine) * fine, edge.z0, edge.z1);
+  drag.fits = canStand(item, item.x, item.z);
+}
+
+// Let go somewhere it does not fit: slide to the closest free place, or back where it started.
+function settleDrop(item) {
+  if (item.w || drag.fits) return;
+  const x0 = item.x, z0 = item.z;
+  for (let ring = 1; ring <= 10; ring++) for (let i = 0; i < ring * 8; i++) {
+    const a = i / (ring * 8) * Math.PI * 2, x = snap(x0 + Math.cos(a) * ring * GRID), z = snap(z0 + Math.sin(a) * ring * GRID);
+    if (canStand(item, x, z)) { item.x = x; item.z = z; return; }
+  }
+  item.x = drag.from.x; item.z = drag.from.z;
+  toast('No room there, so it went back.');
+}
+
+function dragOnWall(item) {
+  const spot = wallUnderFinger();
+  if (!spot) return;
+  const along = snap(spot.along), y = snap(spot.y - middleOf(item));
+  if (!canHang(item, spot.name, along, y)) return;
+  hangAt(item, spot.name, along, y);
+}
+function middleOf(item) { const { min, max } = sizeOf(CATALOG.get(item.k)); return (min[1] + max[1]) / 2; }
+function hangAt(item, name, along, y) {
+  const wall = WALLS[name];
+  item.w = name; item.y = y;
+  item.x = wall.along === 'x' ? along : wall.at; item.z = wall.along === 'z' ? along : wall.at;
+}
+
+function wallUnderFinger() {
+  let best = null;
+  for (const [name, wall] of Object.entries(WALLS)) {
+    if (wallIsLow(shell.walls.find(w => w.name === name))) continue;
+    const plane = new THREE.Plane(new THREE.Vector3(wall.nx, 0, wall.nz), -(wall.nx + wall.nz) * wall.at), at = new THREE.Vector3();
+    if (ray.ray.direction.dot(plane.normal) >= 0 || !ray.ray.intersectPlane(plane, at)) continue;
+    const along = wall.along === 'x' ? at.x : at.z, away = at.distanceTo(camera.position);
+    if (along < wall.lo || along > wall.hi || at.y < 0 || at.y > 5 || (best && best.away < away)) continue;
+    best = { name, along, y: at.y, away };
+  }
+  return best;
+}
+
+function carryRiders() {
+  const { piece, riders } = drag;
+  for (const r of riders) { r.piece.item.x = piece.item.x + r.dx; r.piece.item.z = piece.item.z + r.dz; placeObject(r.piece); }
+}
+
+function endDrag() {
+  if (!drag) return;
+  marker.material.color.set('#b23457');
+  if (drag.started) {
+    settleDrop(drag.piece.item); placeObject(drag.piece); carryRiders();
+    undoStack.push(drag.before); if (undoStack.length > UNDO_STEPS) undoStack.shift();
+    byId('undoButton').disabled = false;
+    settleLittleThings(); showMarker(); shadowsChanged(); markSeen('move');
+    life.refreshMap(drag.piece.item); saveSoon();
+  }
+  drag = null; controls.enabled = true;
+}
+
+function endPress(event) {
+  if (!press || event.pointerId !== press.id) return;
+  const wasTap = !press.moved && !press.many && performance.now() - press.at < TAP_MS, dragged = drag && drag.started;
+  endDrag(); press = null; controls.enabled = true;
+  if (wasTap && !dragged && event.type === 'pointerup') tapAt(event);
+}
+
+function tapAt(event) {
+  if (sheet && sheet.name === 'person') return;
+  if (personAt(event)) return openPerson();
+  const piece = pieceAt(event);
+  if (piece) {
+    if (piece.stage === GROWING_STAGES && piece.info.kind === 'veg') return pickCrop(piece);
+    return selectItem(piece.item);
+  }
+  if (!roof.open && touchesHouse()) return toggleRoof(true);
+  if (selected) selectItem(null); else if (sheet) closeSheet();
+}
+function touchesHouse() { return ray.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(-7, 0, -6), new THREE.Vector3(7, 7.500, 4))); }
+
+canvas.addEventListener('pointerdown', startPress, true);
+canvas.addEventListener('pointermove', movePress, true);
+canvas.addEventListener('pointerup', endPress, true);
+canvas.addEventListener('pointercancel', endPress, true);
+
+// ---------- changing the selected piece ----------
+function turnSelected() {
+  const piece = pieces.get(selected.id);
+  if (selected.w) return toast('Drag it along the wall, or onto another wall.');
+  const was = selected.r;
+  rememberForUndo();
+  for (const step of [45, 90, 135, 180]) { selected.r = (was + step) % 360; if (canStand(selected, selected.x, selected.z)) break; selected.r = was; }
+  if (selected.r === was) { undoStack.pop(); return toast('No room to turn it here. Slide it out a little first.'); }
+  placeObject(piece); showMarker(); shadowsChanged(); life.refreshMap(selected); saveSoon();
+}
+
+function copySelected() { addToHouse(selected.k, selected); }
+
+function putAway() {
+  rememberForUndo();
+  const item = selected;
+  house.items = house.items.filter(i => i !== item);
+  removePiece(item.id); selectItem(null);
+  settleLittleThings(); shadowsChanged(); life.refreshMap(item); saveSoon();
+  toast('Put away. Undo brings it back.');
+}
+
+function addToHouse(key, like) {
+  if (house.items.length >= MAX_ITEMS) return toast('This house is full. Put something away first.');
+  const info = CATALOG.get(key), item = { id: newId(), k: key, x: 0, z: 0, r: like ? like.r : 0 };
+  if (like && like.t) item.t = { ...like.t };
+  if (info.kind === 'veg') { item.crop = (like && like.crop) || 'tomato'; item.planted = Date.now(); }
+  const wantsYard = info.kind === 'veg' || info.category === 'Yard' || info.category === 'Food garden' || (like && !isIndoors(like));
+  const found = info.kind === 'wall' ? findWallSpot(item, info) : findFloorSpot(item, wantsYard, like);
+  if (!found) return toast('No room for that yet. Move something first.');
+  rememberForUndo();
+  house.items.push(item);
+  if (!wantsYard) toggleRoof(true);
+  addPiece(item); selectItem(item); shadowsChanged(); life.refreshMap(item); saveSoon();
+}
+
+// Looks outward from the middle of the screen for the first free place.
+function findFloorSpot(item, wantsYard, like) {
+  const start = like || (wantsYard ? { x: 4, z: 7 } : { x: clamp(controls.target.x, -5, 5), z: clamp(controls.target.z, -4, 2) });
+  for (let ring = 0; ring <= 40; ring++) for (let i = 0; i < Math.max(1, ring * 8); i++) {
+    const a = i / Math.max(1, ring * 8) * Math.PI * 2, x = snap(start.x + Math.cos(a) * ring * 0.5), z = snap(start.z + Math.sin(a) * ring * 0.5);
+    if (isIndoors({ x, z }) === wantsYard || !canStand(item, x, z)) continue;
+    if (like && ring === 0) continue;
+    item.x = x; item.z = z;
+    return true;
+  }
+  return false;
+}
+
+function findWallSpot(item, info) {
+  const names = Object.keys(WALLS).sort((a, b) => Number(facesAway(a)) - Number(facesAway(b)));
+  for (const y of [info.y, info.y - 0.5, info.y + 0.5, info.y - 1]) for (const name of names) {
+    const wall = WALLS[name];
+    for (let step = 0; step < 52; step++) {
+      const along = snap((wall.lo + wall.hi) / 2 + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * GRID);
+      if (canHang(item, name, along, snap(y))) { hangAt(item, name, along, snap(y)); return true; }
+    }
+  }
+  return false;
+}
+function facesAway(name) { const w = WALLS[name], c = camera.position; return w.nx * (c.x - controls.target.x) + w.nz * (c.z - controls.target.z) < 0; }
+
+// ==================== THE PERSON ====================
+let life = null;
+
+function rebuildPerson() {
+  const old = life, doll = World.buildDoll(house.person);
+  if (old) { scene.remove(old.doll.root); World.disposeGroup(old.doll.root); }
+  scene.add(doll.root);
+  if (old) { old.doll = doll; old.applyPlace(); if (old.posing) old.poseForPicture(); return; }
+  life = new Life(doll, {
+    items: () => [...pieces.values()].filter(p => p.info.seat || p.info.use || p.info.kind === 'veg').map(p => ({ item: p.item, info: p.info, half: sizeOf(p.info).max[2] })),
+    footprints: () => [...pieces.values()].filter(p => isSolid(p.info)).map(p => footprint(p.item, p.info, p.item.x, p.item.z, true)),
+    cropName: item => CROPS[item.crop].one,
+    say: line => { byId('status').hidden = false; byId('status').textContent = `${house.person.name} ${line}`; },
+  }, { x: -1.6, z: 5.6 });
+}
+
+function movePersonToDoor() {
+  const spot = { x: -1.6, z: 5.6 };
+  Object.assign(life.pos, spot, { y: 0 });
+  life.stop(); life.refreshMap();
+}
+
+// ==================== LITTLE BOUNCES ====================
+const bounces = [];
+function bounce(object, size) {
+  const running = bounces.findIndex(b => b.object === object), base = running < 0 ? object.scale.x : bounces.splice(running, 1)[0].base;
+  bounces.push({ object, size, t: 0, base });
+}
+function runBounces(dt) {
+  for (let i = bounces.length - 1; i >= 0; i--) {
+    const b = bounces[i];
+    b.t += dt * 3.2;
+    const k = b.t >= 1 ? 0 : Math.sin(b.t * Math.PI * 2.5) * (1 - b.t) * b.size;
+    b.object.scale.set(b.base * (1 - k * 0.5), b.base * (1 + k), b.base * (1 - k * 0.5));
+    if (b.t >= 1) bounces.splice(i, 1);
+  }
+  return bounces.length > 0;
+}
+
+// ==================== PANELS ====================
+let sheet = null;                         // { name, draw }
+
+function openSheet(name, title, draw, tall) {
+  if (selected && name !== 'color' && name !== 'plant') { selected = null; showMarker(); }
+  if (sheet && sheet.name === 'person' && name !== 'person') leavePerson();
+  sheet = { name, title, draw, tall };
+  drawSheet();
+}
+
+function drawSheet() {
+  if (wheel.open) return;
+  const body = el('div', { className: 'scroll' }), old = byId('dock').querySelector('.scroll'), keep = old && drawSheet.last === sheet.name ? old.scrollTop : 0;
+  const box = el('div', { className: sheet.tall ? 'sheet tall' : 'sheet' },
+    el('div', { className: 'head' }, el('h2', { textContent: sheet.title }), button('close', 'Done', () => closeSheet())), sheet.strip ? sheet.strip() : null, body);
+  if (drawSheet.last === sheet.name) box.style.animation = 'none';
+  sheet.draw(body);
+  byId('dock').replaceChildren(box);
+  body.scrollTop = keep; drawSheet.last = sheet.name;
+  frameForSheet();
+}
+function refreshSheet() { if (sheet) drawSheet(); }
+
+function closeSheet(quiet) {
+  if (!sheet) return;
+  if (sheet.name === 'person') leavePerson();
+  sheet = null; drawSheet.last = null;
+  if (!quiet) { if (selected) showItemBar(); else showHomeBar(); }
+  frameForSheet();
+}
+
+function chips(options, current, onPick) {
+  return el('div', { className: 'wrap' }, ...options.map(([value, label]) => {
+    const b = button('chip', label, () => onPick(value));
+    b.setAttribute('aria-pressed', String(value === current));
+    return b;
+  }));
+}
+
+// Swatches first, then a wheel for any colour at all. live() runs while the wheel moves, keep() when she settles.
+function swatches(colors, current, keep, live) {
+  const row = el('div', { className: 'wrap' });
+  for (const color of colors) {
+    const dot = button('dot', '', () => keep(color));
+    dot.style.background = color; dot.setAttribute('aria-label', 'Color ' + color); dot.setAttribute('aria-pressed', String(color === current));
+    row.append(dot);
+  }
+  const input = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(current || '') ? current : colors[0] });
+  input.setAttribute('aria-label', 'Any color');
+  input.oninput = input.onchange = () => { if (live) live(input.value); wheelPicked(input, keep); };
+  row.append(el('div', { className: 'wheel' }, el('span', { textContent: 'Any color' }), input));
+  return row;
+}
+// iPhones close the color wheel if its panel is redrawn, so the panel holds still until her next tap,
+// and one visit to the wheel counts as one undo step.
+const wheel = { open: false, undoSaved: false, timer: 0 };
+function wheelPicked(input, keep) {
+  clearTimeout(wheel.timer);
+  wheel.timer = setTimeout(() => { if (!input.isConnected) return; wheel.open = true; keep(input.value); }, 200);
+}
+function group(title, ...children) { return el('div', { className: 'group' }, el('h2', { textContent: title }), ...children); }
+
+// ---------- bottom buttons ----------
+function showHomeBar() {
+  const roofTool = tool('roof', roof.open ? 'Roof on' : 'Lift the roof', () => toggleRoof(), true);
+  if (!store.seen.roof) roofTool.classList.add('glow');
+  const bar = el('div', { className: 'bar' }, roofTool, tool('add', 'Furniture', openCatalog), tool('house', 'House', openHouse), tool('person', house.person.name.slice(0, 9), openPerson));
+  byId('dock').replaceChildren(...[makeHint(), bar].filter(Boolean));
+}
+
+function makeHint() {
+  const s = store.seen;
+  const text = !s.roof ? 'Drag to look around. Lift the roof to see inside.' : !s.select ? 'Tap the sofa, or anything else, to pick it up.' : !s.pick ? 'The tomatoes out front are ripe. Tap them to pick some.' : '';
+  return text ? el('div', { className: 'hint', textContent: text }) : null;
+}
+function markSeen(what) { if (!store.seen[what]) { store.seen[what] = true; saveSoon(); } }
+
+function showItemBar() {
+  const info = CATALOG.get(selected.k), tools = [];
+  if (!selected.w) tools.push(tool('turn', 'Turn', turnSelected));
+  if (info.kind === 'veg') tools.push(tool('plant', 'Plant', openPlanting));
+  else if (info.kind !== 'made') tools.push(tool('color', 'Color', openColor));
+  tools.push(tool('copy', 'Another', copySelected), tool('away', 'Put away', putAway), tool('done', 'Done', () => selectItem(null), true));
+  const hint = el('div', { className: 'hint', textContent: itemHint(info) });
+  byId('dock').replaceChildren(hint, el('div', { className: 'bar' }, ...tools));
+}
+function itemHint(info) {
+  if (info.kind !== 'veg') return store.seen.move ? info.name : `${info.name}. Drag it to move it.`;
+  if (!selected.crop) return `${info.name}. Nothing planted yet.`;
+  const crop = CROPS[selected.crop], left = Math.ceil(crop.minutes - minutesGrown(selected));
+  return left > 0 ? `${crop.name}. Ready in about ${left} min.` : `${crop.name}. Ready to pick.`;
+}
+
+// ---------- furniture catalog ----------
+let category = CATEGORIES[0];
+function openCatalog() {
+  openSheet('catalog', 'Furniture', body => {
+    const grid = el('div', { className: 'items' });
+    for (const info of CATALOG.values()) if (info.category === category) grid.append(catalogButton(info));
+    body.append(grid);
+  });
+  sheet.strip = categoryStrip; drawSheet();
+}
+
+function categoryStrip() {
+  const strip = el('div', { className: 'strip' });
+  for (const name of CATEGORIES) {
+    const b = button('chip', name, () => { category = name; categoryStrip.left = strip.scrollLeft; drawSheet.last = null; drawSheet(); });
+    b.setAttribute('aria-pressed', String(name === category));
+    strip.append(b);
+  }
+  requestAnimationFrame(() => { strip.scrollLeft = categoryStrip.left || 0; });
+  return strip;
+}
+
+function catalogButton(info) {
+  const picture = el('canvas', { width: 152, height: 152 });
+  drawThumbnail(info, picture);
+  return el('button', { type: 'button', className: 'item', onclick: () => { closeSheet(true); addToHouse(info.key); if (!selected) showHomeBar(); } }, picture, el('span', { textContent: info.name }));
+}
+
+// Little catalog pictures are drawn from the real models, so a new item needs no artwork.
+const thumbs = { cache: new Map(), renderer: null };
+function thumbnailStudio() {
+  if (thumbs.renderer) return thumbs;
+  thumbs.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  thumbs.renderer.setSize(152, 152, false); thumbs.renderer.toneMapping = THREE.NeutralToneMapping;
+  thumbs.scene = new THREE.Scene(); thumbs.camera = new THREE.PerspectiveCamera(20, 1, 0.1, 200);
+  const key = new THREE.DirectionalLight('#fff4e2', 2.8); key.position.set(-2, 4, 3);
+  thumbs.scene.add(key, new THREE.HemisphereLight('#ffffff', '#d9c3a8', 2.2));
+  return thumbs;
+}
+
+function drawThumbnail(info, picture) {
+  const g = picture.getContext('2d'), ready = thumbs.cache.get(info.key);
+  if (ready) return g.drawImage(ready, 0, 0);
+  const studio = thumbnailStudio(), object = buildObject({ k: info.key, crop: 'tomato', planted: 0 }, info);
+  const box = new THREE.Box3().setFromObject(object), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  studio.camera.position.copy(middle).add(new THREE.Vector3(0.55, 0.5, 1).normalize().multiplyScalar(size * 2.75));
+  studio.camera.lookAt(middle);
+  studio.scene.add(object);
+  studio.renderer.render(studio.scene, studio.camera);
+  g.drawImage(studio.renderer.domElement, 0, 0);
+  studio.scene.remove(object);
+  const copy = el('canvas', { width: 152, height: 152 }); copy.getContext('2d').drawImage(picture, 0, 0);
+  thumbs.cache.set(info.key, copy);
+}
+
+// ---------- colour of a piece ----------
+let colorPart = 0;
+function openColor() {
+  colorPart = 0;
+  openSheet('color', CATALOG.get(selected.k).name, body => {
+    if (!selected) return;
+    const parts = World.modelInfo(selected.k).parts, tint = selected.t || {};
+    if (parts.length > 1) body.append(el('p', { textContent: 'Which part?' }), partRow(parts, tint));
+    body.append(swatches(COLORS.cloth, tint[colorPart], color => paintSelected(color), color => previewPaint(color)));
+    if (selected.t) body.append(button('chip', 'Back to how it came', clearPaint));
+  });
+}
+
+function partRow(parts, tint) {
+  const row = el('div', { className: 'wrap' });
+  parts.forEach((color, i) => {
+    const dot = button('dot', '', () => { colorPart = i; drawSheet(); });
+    dot.style.background = tint[i] || color; dot.setAttribute('aria-label', 'Part ' + (i + 1)); dot.setAttribute('aria-pressed', String(i === colorPart));
+    row.append(dot);
+  });
+  return row;
+}
+
+function previewPaint(color) { World.tintModel(pieces.get(selected.id).object, selected.k, { ...selected.t, [colorPart]: color }); }
+function paintSelected(color) {
+  rememberForUndo();
+  selected.t = { ...selected.t, [colorPart]: color };
+  previewPaint(color); saveSoon(); drawSheet();
+}
+function clearPaint() {
+  rememberForUndo();
+  delete selected.t;
+  World.tintModel(pieces.get(selected.id).object, selected.k, null); saveSoon(); drawSheet();
+}
+
+// ---------- food ----------
+function openPlanting() {
+  openSheet('plant', 'What should grow here?', body => {
+    if (!selected) return;
+    body.append(chips(Object.entries(CROPS).map(([key, c]) => [key, `${c.name}, ${c.minutes} min`]), selected.crop, crop => { plantCrop(selected, crop); closeSheet(); }));
+    body.append(el('p', { textContent: 'They keep growing while the game is closed, and they wait until you pick them.' }));
+  });
+}
+
+// ---------- house look ----------
+let houseSide = 'outside';
+function changeLook(changes) {
+  rememberForUndo();
+  Object.assign(house.look, changes);
+  rebuildShell(); saveSoon(); refreshSheet();
+}
+
+function openHouse() {
+  houseSide = roof.open ? 'inside' : 'outside';
+  openSheet('house', 'House', body => {
+    body.append(chips([['outside', 'Outside'], ['inside', 'Inside']], houseSide, side => { houseSide = side; toggleRoof(side === 'inside'); drawSheet.last = null; drawSheet(); }));
+    if (houseSide === 'outside') drawOutside(body); else drawInside(body);
+  });
+}
+
+function drawOutside(body) {
+  const look = house.look;
+  fill(body,
+    group('Kind of house', chips(Object.entries(HOUSE_STYLES), look.style, style => changeLook({ style, walls: undefined, roof: undefined, door: undefined, shutter: undefined }))),
+    group('Weather', chips([['summer', 'Summer'], ['winter', 'Snow']], house.season, changeSeason)),
+    group('Front door', swatches(COLORS.door, look.door, door => changeLook({ door }))),
+    house.season === 'winter' ? null : group('Roof', swatches(COLORS.roof, look.roof, color => changeLook({ roof: color }))),
+    group('Walls', swatches(COLORS.outside, look.walls, walls => changeLook({ walls }))),
+    group('Shutters', swatches(COLORS.door, look.shutter, shutter => changeLook({ shutter }))));
+}
+
+function drawInside(body) {
+  const look = house.look;
+  body.append(
+    group('Wallpaper', swatches(COLORS.walls, look.paper, paper => changeLook({ paper }))),
+    group('Pattern', chips([['plain', 'Plain'], ['stripes', 'Stripes'], ['dots', 'Dots'], ['gingham', 'Gingham'], ['floral', 'Flowers']], look.pattern || 'plain', pattern => changeLook({ pattern })),
+      look.pattern && look.pattern !== 'plain' ? swatches(COLORS.cloth, look.accent, accent => changeLook({ accent })) : null),
+    group('Lower wall', swatches(COLORS.walls, look.panel, panel => changeLook({ panel }))),
+    group('Floor', swatches(COLORS.floor, look.floor, floor => changeLook({ floor }))));
+}
+
+function changeSeason(season) {
+  if (season === house.season) return;
+  rememberForUndo();
+  house.season = season;
+  rebuildEverything(); saveSoon(); refreshSheet();
+}
+
+// ---------- dressing the person ----------
+let personTab = 'clothes', viewBefore = null;
+const PERSON_TABS = [['clothes', 'Clothes'], ['hair', 'Hair'], ['face', 'Face and name'], ['extras', 'Hats and shoes']];
+
+function openPerson() {
+  if (sheet && sheet.name === 'person') return;
+  if (life.indoors) toggleRoof(true);
+  openSheet('person', house.person.name, body => {
+    body.append(chips(PERSON_TABS, personTab, tab => { personTab = tab; drawSheet.last = null; drawSheet(); }));
+    ({ clothes: drawClothes, hair: drawHair, face: drawFace, extras: drawExtras })[personTab](body);
+  });
+  viewBefore = { position: camera.position.clone(), target: controls.target.clone() };
+  const angle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  life.startPosing(angle);
+  byId('status').textContent = `${house.person.name} is getting dressed`;
+  const at = life.pos, distance = innerWidth < innerHeight ? 24 : 20;
+  controls.target.set(at.x, at.y + 1.45, at.z);
+  camera.position.set(at.x + Math.sin(angle) * distance, at.y + 1.45 + distance * 0.42, at.z + Math.cos(angle) * distance);
+  controls.update();
+}
+
+function leavePerson() {
+  life.stopPosing();
+  if (!viewBefore) return;
+  camera.position.copy(viewBefore.position); controls.target.copy(viewBefore.target); viewBefore = null;
+  controls.update();
+}
+
+function changePerson(change) {
+  rememberForUndo();
+  change(house.person);
+  rebuildPerson(); saveSoon(); refreshSheet();
+}
+
+function drawClothes(body) {
+  const o = house.person.outfit;
+  body.append(
+    group('Outfit', chips([['dress', 'Dress'], ['pants', 'Top and pants']], o.type, type => changePerson(p => { p.outfit.type = type; })),
+      chips([['short', 'Short sleeves'], ['long', 'Long sleeves']], o.sleeves, sleeves => changePerson(p => { p.outfit.sleeves = sleeves; }))),
+    group(o.type === 'dress' ? 'Dress color' : 'Top color', swatches(COLORS.cloth, o.top.color, color => changePerson(p => { p.outfit.top.color = color; }))),
+    group('Pattern', chips([['plain', 'Plain'], ['stripes', 'Stripes'], ['dots', 'Dots'], ['gingham', 'Gingham'], ['floral', 'Flowers']], o.top.pattern || 'plain', pattern => changePerson(p => { p.outfit.top.pattern = pattern; })),
+      (o.top.pattern || 'plain') !== 'plain' ? swatches(COLORS.cloth, o.top.accent, accent => changePerson(p => { p.outfit.top.accent = accent; })) : null),
+    o.type === 'pants' ? group('Pants', swatches(COLORS.cloth, o.bottom.color, color => changePerson(p => { p.outfit.bottom = { color }; }))) : group('Belt', swatches(COLORS.cloth, o.belt, belt => changePerson(p => { p.outfit.belt = belt; }))));
+}
+
+function drawHair(body) {
+  const hair = house.person.hair;
+  body.append(
+    group('Style', chips([['bun', 'Bun'], ['bob', 'Bob'], ['long', 'Long'], ['curls', 'Curls'], ['short', 'Short']], hair.style, style => changePerson(p => { p.hair.style = style; }))),
+    group('Color', swatches(COLORS.hair, hair.color, color => changePerson(p => { p.hair = { style: p.hair.style, color }; }))));
+}
+
+function drawFace(body) {
+  const p = house.person, input = el('input', { className: 'name', value: p.name, maxLength: 16, autocomplete: 'off' });
+  input.oninput = () => { p.name = input.value.trim() || p.name; sheet.title = p.name; saveSoon(); };
+  body.append(el('label', {}, 'Name', input),
+    group('Skin', swatches(COLORS.skin, p.skin, skin => changePerson(q => { q.skin = skin; }))),
+    group('Eyes', swatches(['#3b2a22', '#3f6b4c', '#35506b', '#6b4a8a', '#1f1612'], p.eyes, eyes => changePerson(q => { q.eyes = eyes; }))));
+}
+
+function drawExtras(body) {
+  const p = house.person;
+  body.append(
+    group('Wearing', chips([['', 'Nothing'], ['sunhat', 'Sun hat'], ['glasses', 'Glasses'], ['bow', 'Bow']], p.accessory || '', accessory => changePerson(q => { q.accessory = accessory; }))),
+    group('Shoes', swatches(COLORS.cloth, p.shoes, shoes => changePerson(q => { q.shoes = shoes; }))));
+}
+
+// ==================== MENU ====================
+function bigButton(title, detail, onTap) { return el('button', { type: 'button', className: 'big', onclick: onTap }, el('span', { textContent: title }), detail ? el('small', { textContent: detail }) : null); }
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+function openMenu() {
+  openSheet('menu', house.name, body => {
+    fill(body,
+      el('button', { type: 'button', className: 'big go', textContent: 'Tell us what you think', onclick: openFeedback }),
+      bigButton('My houses', `${store.houses.length} saved. Switch, rename or remove.`, openHouses),
+      bigButton('Start a new house', 'Your other houses stay saved.', openNewHouse),
+      basketLine(),
+      bigButton('How to play', '', openGuide),
+      isInstalled() ? null : bigButton('Put it on your Home Screen', 'Do this before you decorate much. See why.', openInstall),
+      bigButton('Save a copy', 'A file you can keep or move to a new phone.', saveCopy),
+      bigButton('Open a saved copy', '', () => byId('filePicker').click()),
+      button('ver', `${currentBuild()} · tap to check for updates`, checkForUpdate));
+  }, true);
+}
+
+function basketLine() {
+  const picked = Object.entries(store.basket).filter(([key]) => CROPS[key]).map(([key, n]) => `${n} ${CROPS[key].one}`);
+  return picked.length ? el('p', { textContent: `Picked so far: ${picked.join(', ')}.` }) : null;
+}
+
+function openHouses() {
+  openSheet('houses', 'My houses', body => {
+    for (const h of store.houses) body.append(houseRow(h));
+    const name = el('input', { className: 'name', value: house.name, maxLength: 40, autocomplete: 'off' });
+    name.oninput = () => { house.name = name.value.trim() || house.name; saveSoon(); };
+    body.append(el('label', {}, 'Rename the open one', name), bigButton('Start a new house', '', openNewHouse));
+  }, true);
+}
+
+function houseRow(h) {
+  const isOpen = h === house, row = el('div', { className: 'row2' }, bigButton(h.name, isOpen ? 'Open now' : HOUSE_STYLES[h.look.style], () => switchHouse(h)));
+  if (store.houses.length > 1) { const b = button('chip', 'Remove', () => confirmRemove(b, h)); b.style.flex = 'none'; row.append(b); }
+  return row;
+}
+
+function confirmRemove(b, h) {
+  if (b.dataset.sure) { removeHouse(h); return; }
+  b.dataset.sure = '1'; b.textContent = 'Tap again to remove for good';
+}
+
+function removeHouse(h) {
+  store.houses = store.houses.filter(x => x !== h);
+  if (h === house) switchHouse(store.houses[0]); else { saveNow(); drawSheet(); }
+}
+
+function openNewHouse() {
+  let style = 'stone', furnished = true;
+  openSheet('new', 'Start a new house', body => {
+    const name = el('input', { className: 'name', placeholder: 'Give it a name', value: openNewHouse.typed || '', maxLength: 40, autocomplete: 'off' });
+    name.oninput = () => { openNewHouse.typed = name.value; };
+    body.append(el('label', {}, 'Name', name),
+      group('Kind of house', chips(Object.entries(HOUSE_STYLES), style, s => { style = s; drawSheet(); })),
+      group('Inside', chips([[true, 'Furnished'], [false, 'Empty rooms']], furnished, f => { furnished = f; drawSheet(); })),
+      el('button', { type: 'button', className: 'big go', textContent: 'Move in', onclick: () => createHouse(name.value.trim(), style, furnished) }));
+  }, true);
+}
+
+function createHouse(name, style, furnished) {
+  if (store.houses.length >= MAX_HOUSES) return toast('That is twelve houses, the most this phone will hold. Remove one first.');
+  const h = makeHouse(name || HOUSE_STYLES[style], style, furnished);
+  openNewHouse.typed = '';
+  store.houses.push(h); switchHouse(h);
+}
+
+function switchHouse(h) {
+  house = h; store.current = h.id;
+  undoStack.length = 0; byId('undoButton').disabled = true;
+  closeSheet(true); selected = null; showMarker();
+  roof.open = false; roof.amount = 0;
+  rebuildEverything(); rebuildPerson(); movePersonToDoor(); homeView(); showHomeBar(); saveNow();
+}
+
+function openGuide() {
+  openSheet('guide', 'How to play', body => {
+    const lines = ['Drag with one finger to look around. Pinch to get closer. Two fingers slide the view.', 'Lift the roof to see inside. The walls in your way drop down by themselves.',
+      'Tap a piece of furniture, then drag it. Things on a table move with the table.', 'Pictures and shelves slide along the walls.', 'Tap a food bed when it is ripe to pick it. Tap one that is still growing to plant something else.',
+      `Tap ${house.person.name} to change clothes, hair and face. She tidies up after herself.`, 'House changes the outside, the wallpaper, the floor and the weather.', 'The camera button makes a sharper picture you can save.', 'Everything saves by itself. The arrow at the top takes back your last change.'];
+    body.append(el('div', { className: 'guide' }, ...lines.map(textContent => el('p', { textContent }))));
+  }, true);
+}
+
+function openInstall() {
+  openSheet('install', 'Put it on your Home Screen', body => {
+    body.append(el('div', { className: 'guide' }, ...['In Safari, tap the Share button, then Add to Home Screen, then Add.', 'Open Dollhouse from its new icon and play there. It fills the screen and works with no signal.',
+      'Your iPhone keeps the icon version and the Safari version apart, so a house you decorate here will not be there. If you already changed things, use Save a copy here and Open a saved copy there.'].map(textContent => el('p', { textContent }))));
+  }, true);
+}
+
+// ---------- save files ----------
+async function shareFile(file, title) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return; } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const link = el('a', { href: URL.createObjectURL(file), download: file.name });
+  link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+function saveCopy() {
+  saveNow();
+  shareFile(new File([JSON.stringify(store)], 'dollhouse-save.json', { type: 'application/json' }), 'Dollhouse save');
+}
+
+async function openCopy(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  let incoming = null;
+  try { incoming = cleanStore(JSON.parse(await file.text())); } catch (err) { /* handled just below */ }
+  if (!incoming) return toast('That file is not a Dollhouse save.');
+  const room = MAX_HOUSES - store.houses.length, added = incoming.houses.slice(0, room).map(h => ({ ...h, id: newId() }));
+  if (!added.length) return toast('No room for more houses. Remove one first.');
+  store.houses.push(...added); switchHouse(added[0]);
+  toast(`Added ${added.length} house${added.length > 1 ? 's' : ''}. Nothing you had was replaced.`);
+}
+
+// ==================== FEEDBACK ====================
+const FEEDBACK_FIELDS = [['fun', 'What was the most fun?'], ['wish', 'What do you wish it had?'], ['stuck', 'What was annoying or confusing?']];
+
+function openFeedback() {
+  openSheet('feedback', 'Tell us what you think', body => {
+    const notes = store.notes;
+    body.append(group('How did it move?', chips([['Smooth', 'Smooth'], ['A little jumpy', 'A little jumpy'], ['Slow', 'Slow']], notes.speed, v => { notes.speed = v; saveSoon(); drawSheet(); })),
+      group('Build next?', chips(['Move walls and add rooms', 'More furniture', 'More clothes and faces', 'Budget and selling food', 'Winter pack', 'The town'].map(v => [v, v]), notes.next, v => { notes.next = v; saveSoon(); drawSheet(); })));
+    for (const [key, label] of FEEDBACK_FIELDS) {
+      const box = el('textarea', { value: notes[key] || '', maxLength: 1500 });
+      box.oninput = () => { notes[key] = box.value; saveSoon(); };
+      body.append(el('label', {}, label, box));
+    }
+    body.append(el('div', { className: 'row2' }, el('button', { type: 'button', className: 'big go', textContent: 'Send', onclick: sendFeedback }), button('chip', 'Copy', copyFeedback)));
+  }, true);
+  markSeen('feedback');
+}
+
+function feedbackText() {
+  const notes = store.notes, lines = ['DOLLHOUSE FEEDBACK', '', `How it moved: ${notes.speed || '(skipped)'}`, `Build next: ${notes.next || '(skipped)'}`, ''];
+  for (const [key, label] of FEEDBACK_FIELDS) lines.push(label, (notes[key] || '').trim() || '(skipped)', '');
+  const speed = frames.count ? `${Math.round(1000 / (frames.total / frames.count))} fps, slowest ${Math.round(frames.worst)} ms` : 'not measured';
+  lines.push(`For the builder: ${currentBuild()}, ${speed}, quality ${quality + 1} of ${QUALITY.length}, ${innerWidth}x${innerHeight} at ${devicePixelRatio}, ${isInstalled() ? 'installed' : 'in the browser'}, ${house.items.length} things, ${HOUSE_STYLES[house.look.style]}, played ${Math.round(store.minutes)} min`);
+  return lines.join('\n');
+}
+async function sendFeedback() {
+  if (!navigator.share) return copyFeedback();
+  try { await navigator.share({ text: feedbackText() }); toast('Sent. Thank you.'); } catch (err) { if (err.name !== 'AbortError') copyFeedback(); }
+}
+async function copyFeedback() {
+  try { await navigator.clipboard.writeText(feedbackText()); toast('Copied. Paste it into a text.'); } catch (err) { showFeedbackText(); }
+}
+function showFeedbackText() { openSheet('text', 'Press and hold to copy', body => { body.append(el('textarea', { value: feedbackText(), readOnly: true, style: 'min-height:240px' })); }, true); }
+
+// ==================== PICTURES ====================
+let takingPhoto = false;
+async function takePhoto() {
+  if (takingPhoto) return;
+  takingPhoto = true;
+  toast('Hold still');
+  selected = null; showMarker(); closeSheet(true); showHomeBar();
+  await new Promise(done => setTimeout(done, 60));
+  let picture = null;
+  try { picture = await renderPhoto(); } catch (err) { toast('The picture did not work this time.'); }
+  takingPhoto = false;
+  if (picture) showPhoto(picture);
+}
+
+async function renderPhoto() {
+  const all = [lights.sun, ...lights.skies, lights.fill], wasOn = all.map(l => l.visible), tone = renderer.toneMapping;
+  let photo = null;
+  try {
+    all.forEach(l => { l.visible = false; });
+    renderer.toneMapping = THREE.NoToneMapping; camera.clearViewOffset();
+    photo = new PhotoRenderer(renderer, scene, camera, { background: SKY, vignette: 0, focusBand: 0.34, maxBlur: 5, fillIntensity: 0.95, skyIntensity: 2.3, sunIntensity: 3.1, saturation: 0.98, contrast: 1, center: [0, 3, 0] });
+    await photo.render(PHOTO_FRAMES);
+    return await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
+  } finally {
+    if (photo) photo.dispose();
+    renderer.autoClear = true;
+    all.forEach((l, i) => { l.visible = wasOn[i]; });
+    renderer.toneMapping = tone; renderer.setClearColor(SKY, 1); renderer.setRenderTarget(null);
+    frameForSheet(); shadowsChanged();
+  }
+}
+
+function showPhoto(blob) {
+  const url = URL.createObjectURL(blob), box = byId('photo');
+  const close = () => { box.hidden = true; box.replaceChildren(); URL.revokeObjectURL(url); };
+  const file = new File([blob], 'dollhouse.jpg', { type: 'image/jpeg' });
+  box.replaceChildren(el('img', { src: url, alt: 'Picture of your house' }), el('div', { className: 'row2' }, el('button', { type: 'button', className: 'big go', textContent: 'Save or send', onclick: () => shareFile(file, 'Dollhouse') }), el('button', { type: 'button', className: 'big', textContent: 'Close', onclick: close })));
+  box.hidden = false;
+}
+
+// ==================== UPDATES ====================
+const currentBuild = () => document.querySelector('meta[name=build]').content;
+let registration = null, touched = false, reloading = false;
+
+async function startOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    let hadWorker = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadWorker) { hadWorker = true; return; } if (!reloading) { reloading = true; saveNow(); location.reload(); } });
+    registration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    watchForUpdate();
+    registration.addEventListener('updatefound', watchForUpdate);
+  } catch (err) { /* the game still plays, it just will not work offline */ }
+}
+
+// A new version installs by itself: right away if she has not started, otherwise when she leaves the game.
+function watchForUpdate() {
+  const ready = worker => { if (worker && navigator.serviceWorker.controller) { if (!touched) useNewVersion(); else toast('A new version is ready. It will switch over next time you leave.'); } };
+  if (registration.waiting) return ready(registration.waiting);
+  const incoming = registration.installing;
+  if (incoming) incoming.addEventListener('statechange', () => { if (incoming.state === 'installed') ready(incoming); });
+}
+function useNewVersion() { if (registration && registration.waiting) { saveNow(); registration.waiting.postMessage('use-new-version'); return true; } return false; }
+
+async function checkForUpdate() {
+  if (useNewVersion()) return;
+  try {
+    const page = await fetch('index.html?check=' + Date.now(), { cache: 'no-store' });
+    if (!page.ok) throw new Error('no page');
+    const newest = ((await page.text()).match(/name="build" content="([^"]+)"/) || [])[1];
+    if (!newest || newest === currentBuild()) return toast('You have the newest version');
+    toast('Getting ' + newest);
+    if (registration) { touched = false; await registration.update(); } else { saveNow(); location.reload(); }
+  } catch (err) { toast('Could not check. Try again when you are online.'); }
+}
+
+// ==================== EVERY FRAME ====================
+const frames = { count: 0, total: 0, worst: 0, recent: [], last: 0, calm: 0 };
+
+function watchSpeed(ms) {
+  if (ms > 400) return;                    // coming back from another app, not a slow frame
+  frames.count++; frames.total += ms; frames.worst = Math.max(frames.worst, ms);
+  frames.recent.push(ms);
+  if (frames.recent.length < 50) return;
+  const average = frames.recent.reduce((a, b) => a + b, 0) / frames.recent.length;
+  frames.recent.length = 0;
+  const lowPowerMode = average > 31.5 && average < 35;     // iPhones cap at 30 when saving battery; lowering quality would not help
+  if (average > 23 && !lowPowerMode && quality < QUALITY.length - 1) setQuality(quality + 1);
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (takingPhoto || document.hidden) { frames.last = now; return; }
+  const ms = now - frames.last; frames.last = now;
+  watchSpeed(ms);
+  frame.waiting = (frame.waiting || 0) + Math.min(ms, 60) / 1000;
+  const busy = press || now - frames.calm < 1200 || roof.amount !== Number(roof.open) || bounces.length;
+  frame.skip = !busy && !frame.skip;       // half speed when nothing is being touched, to save battery
+  if (frame.skip) return;
+  const dt = frame.waiting; frame.waiting = 0;
+  if (controls.update()) frames.calm = now;
+  keepViewOnLot();
+  moveRoof(dt); updateCutaway(dt); swingDoor(dt);
+  life.update(dt); life.doll.root.visible = !(life.indoors && roof.amount < 0.05 && !life.posing);
+  if (runBounces(dt)) shadowsChanged(false);
+  if (snow) World.moveSnowfall(snow, dt);
+  refreshShadows();
+  renderer.render(scene, camera);
+}
+
+function keepViewOnLot() {
+  const t = controls.target, x = clamp(t.x, -11, 11), y = clamp(t.y, 0, 6), z = clamp(t.z, -9, 10);
+  camera.position.add(new THREE.Vector3(x - t.x, y - t.y, z - t.z)); t.set(x, y, z);
+}
+
+function everyFewSeconds() {
+  if (document.hidden) return;
+  growPlants();
+  store.minutes += 5 / 60;
+  if (store.minutes > FEEDBACK_NUDGE_MINUTES && !store.seen.feedback && !store.seen.nudge && !sheet) { markSeen('nudge'); toast('When you have a minute, tap the menu and tell us what you think.'); }
+  saveSoon();
+}
+
+// ==================== STARTING UP ====================
+function rebuildEverything() { rebuildYard(); rebuildShell(); rebuildItems(); }
+
+function listen() {
+  byId('menuButton').onclick = openMenu; byId('undoButton').onclick = undo; byId('photoButton').onclick = takePhoto;
+  byId('filePicker').onchange = openCopy;
+  addEventListener('pointerdown', () => { touched = true; wheel.open = false; wheel.undoSaved = false; frames.calm = performance.now(); }, true);
+  addEventListener('pointermove', () => { if (press) frames.calm = performance.now(); }, true);
+  new ResizeObserver(resizeView).observe(document.documentElement);
+  if (window.visualViewport) visualViewport.addEventListener('resize', resizeView);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); useNewVersion(); } else { frames.recent.length = 0; if (registration) registration.update().catch(() => {}); } });
+  addEventListener('pagehide', saveNow);
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); saveNow(); byId('loading').hidden = false; byId('loadingText').textContent = 'The phone needed a rest. Opening again.'; setTimeout(() => location.reload(), 900); });
+}
+
+async function start() {
+  await World.loadFurniture('furniture.bin');
+  setQuality(Number(new URLSearchParams(location.search).get('quality')) || 0);
+  homeView();
+  rebuildEverything(); rebuildPerson();
+  listen(); showHomeBar();
+  refreshShadows(); renderer.render(scene, camera);
+  byId('loading').hidden = true;
+  frames.last = performance.now();
+  requestAnimationFrame(frame);
+  setInterval(everyFewSeconds, 5000);
+  startOffline();
+}
+
+start().catch(err => { byId('loadingText').textContent = 'It did not open. Check your signal, then close and open it again.'; console.error(err); });
+
+// Handles for the automatic tests only.
+window.dollhouse = { get state() { return { store, house, selected, roof, quality, sheet: sheet && sheet.name, life, pieces }; }, camera, controls, renderer, project: p => { const v = new THREE.Vector3(p.x, p.y, p.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } };
+</script>
+</body>
 </html>
